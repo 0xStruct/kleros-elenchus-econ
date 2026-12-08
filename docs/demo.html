@@ -282,10 +282,10 @@
         barRow(`Stressed Bribe Cost (${(state.gamma*100).toFixed(0)}% PNK)`, r.stressedPanelBribe, r.th4Stress ? '#06B6D4' : '#F43F5E', r.th4Stress ? '>= B (Safe)' : '< B (Crash Risk!)');
 
       const rows = [
-        { name: 'Thm 1: honest_verify_nash_equilibrium', ok: r.th1 && r.th1Stress, detail: `c_v=$${r.cv} < p_err·p_app·slash=$${(ASSUMP.pErr*ASSUMP.pAppeal*r.slash*state.gamma).toFixed(1)}` },
+        { name: 'Thm 1: honest_verify_nash_equilibrium (p_err >= 50%)', ok: r.th1 && r.th1Stress, detail: `c_v=$${r.cv} < p_errMin·p_app·slash=$${(ASSUMP.pErr*ASSUMP.pAppeal*r.slash*state.gamma).toFixed(1)}` },
         { name: 'Thm 2: anti_griefing_appeal', ok: r.th2, detail: `ε·B=$${(ASSUMP.eps*state.bounty).toFixed(1)} < (1-ε)·f_1=$${((1-ASSUMP.eps)*r.f1).toFixed(1)}` },
-        { name: 'Thm 2a: AppealRational (f_1 < B)', ok: r.appRat, detail: `tier1Fee=$${r.f1.toFixed(0)} < bounty=$${state.bounty.toFixed(0)}` },
-        { name: 'Thm 3b: spec_gap_deterred', ok: r.th3a && r.th3b, detail: `(1-q)·B=$${((1-ASSUMP.q)*state.bounty).toFixed(1)} < q·(b_s+f_1)=$${(ASSUMP.q*(state.bond+r.f1)).toFixed(1)}` },
+        { name: 'Thm 2a: AppealRational (f_1 < B & poster EV > 0)', ok: r.appRat, detail: `tier1Fee=$${r.f1.toFixed(0)} < B=$${state.bounty.toFixed(0)} · posterEV=$${(ASSUMP.q*state.bounty - (1-ASSUMP.q)*r.f1).toFixed(1)}` },
+        { name: 'Thm 3b: spec_gap_deterred (on filed appeal)', ok: r.th3a && r.th3b, detail: `(1-q)·B=$${((1-ASSUMP.q)*state.bounty).toFixed(1)} < q·(b_s+f_1)=$${(ASSUMP.q*(state.bond+r.f1)).toFixed(1)}` },
         { name: 'Thm 4+5a: bribery_unprofitable (w/ Stress)', ok: r.th4 && r.th4Stress, detail: `stressedBribe=$${r.stressedPanelBribe.toFixed(1)} >= B=$${state.bounty.toFixed(0)}` }
       ];
       document.getElementById('theorem-list').innerHTML = rows.map(row => `
@@ -312,6 +312,8 @@
           : 'px-3 py-1 rounded text-xs font-mono bg-[#111115] border border-[#27272A] text-[#A1A1AA]';
       });
 
+      const solverCondEv = (1 - ASSUMP.q) * state.bounty - ASSUMP.q * (state.bond + r.f1);
+      const posterEv = ASSUMP.q * state.bounty - (1 - ASSUMP.q) * r.f1;
       const cards = {
         honest: [
           { title: 'Tier 0: Court #34 Gate', status: '⊤ PASS (81s)', color: '#34D399', desc: `All ${state.panel} jurors run sandboxed Lean 4 check (cost $${r.cv}). Zero sorry, axioms clean, isDefEq true.` },
@@ -325,8 +327,12 @@
         ],
         gamed: [
           { title: 'Tier 0: Court #34 Gate', status: 'FALSE PASS', color: '#06B6D4', desc: `Proof compiles cleanly because spec had vacuity bug (False → P).` },
-          { title: 'Tier 1: Kleros Human Court', status: r.appRat ? '▲ APPEAL' : 'TOO EXPENSIVE', color: '#818CF8', desc: `Poster posts $${r.f1} appeal bond (< $${state.bounty}). Human specialists catch gap w.p. ${(ASSUMP.q*100).toFixed(0)}%.` },
-          { title: 'Final Settlement', status: r.th3b ? '⊥ SLASHED' : 'EXPLOIT +EV!', color: r.th3b ? '#F43F5E' : '#34D399', desc: `Solver expected EV = $${((1-ASSUMP.q)*state.bounty - ASSUMP.q*(state.bond+r.f1)).toFixed(1)}.` }
+          r.appRat
+            ? { title: 'Tier 1: Kleros Human Court', status: '▲ APPEAL FILED', color: '#818CF8', desc: `Poster detects gamed spec & posts $${r.f1} bond (< $${state.bounty}, poster EV +$${posterEv.toFixed(1)}). Tier 1 catches w.p. ${(ASSUMP.q*100).toFixed(0)}%.` }
+            : { title: 'Tier 1: Kleros Human Court', status: 'NO APPEAL (TOO EXPENSIVE)', color: '#F43F5E', desc: `Appeal bond $${r.f1} >= $${state.bounty} (or poster EV $${posterEv.toFixed(1)} <= 0). Poster declines to appeal.` },
+          r.appRat
+            ? { title: 'Final Settlement (Tier-1)', status: r.th3b ? '⊥ SLASHED' : 'EXPLOIT +EV!', color: r.th3b ? '#F43F5E' : '#34D399', desc: `Conditional Tier-1 solver EV = $${solverCondEv.toFixed(1)}.` }
+            : { title: 'Final Settlement (Tier-0)', status: `SOLVER KEEPS $${state.bounty}`, color: '#F43F5E', desc: `No appeal filed; solver keeps full $${state.bounty} bounty! (Conditional Tier-1 EV would be $${solverCondEv.toFixed(1)}.)` }
         ]
       }[scenario];
 
@@ -341,7 +347,7 @@
       `).join('');
     }
 
-    function copyJson() {
+    async function copyJson() {
       const r = evaluate(state);
       const x = r.rats;
       const out = {
@@ -376,9 +382,16 @@
           }
         }
       };
-      navigator.clipboard.writeText(JSON.stringify(out, null, 2));
       const btn = document.getElementById('copy-btn');
-      btn.textContent = 'Copied!';
+      try {
+        if (!navigator.clipboard || !navigator.clipboard.writeText) {
+          throw new Error('Clipboard API unavailable');
+        }
+        await navigator.clipboard.writeText(JSON.stringify(out, null, 2));
+        btn.textContent = 'Copied!';
+      } catch (_err) {
+        btn.textContent = 'Copy failed';
+      }
       setTimeout(() => { btn.textContent = 'Copy safe-params.json'; }, 1500);
     }
 
