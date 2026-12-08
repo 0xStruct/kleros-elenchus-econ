@@ -76,5 +76,11 @@ def main : IO UInt32 := do
   if isSafeConfig specGameableConfig defaultEps defaultPErr then
     IO.eprintln "FAIL: specGameableConfig should be rejected"
     return 1
+  if isSafeConfigWithStress pnkCrashVulnerableConfig defaultEps defaultPErr defaultPnkStress then
+    IO.eprintln "FAIL: pnkCrashVulnerableConfig should be rejected under stress"
+    return 1
+  if isSafeConfig appealTooExpensiveConfig defaultEps defaultPErr then
+    IO.eprintln "FAIL: appealTooExpensiveConfig should be rejected"
+    return 1
   IO.println "All KlerosElenchus tests passed."
   return 0

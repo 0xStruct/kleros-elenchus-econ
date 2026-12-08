@@ -1,12 +1,14 @@
 {
-  "schemaVersion": "0.1.0",
+  "schemaVersion": "0.2.0",
   "assumptions": {
     "tier1ErrorProb": {"num": 1, "den": 100},
-    "lazyErrorProb": {"num": 1, "den": 2}
+    "lazyErrorProb": {"num": 1, "den": 2},
+    "pnkStressFactor": {"num": 1, "den": 2}
   },
   "presets": {
     "micro_bounty": {
       "isSafe": true,
+      "isSafeUnderStress": true,
       "bounty": {"num": 500, "den": 1},
       "proofCost": {"num": 50, "den": 1},
       "solverBond": {"num": 50, "den": 1},
@@ -19,6 +21,7 @@
       "specCatchProb": {"num": 9, "den": 10},
       "panelSize": 5,
       "derived": {
+        "totalTier0Fee": {"num": 25, "den": 1},
         "tier1Fee": {"num": 100, "den": 1},
         "slashAmount": {"num": 420, "den": 1},
         "perJurorBribeFloor": {"num": 679, "den": 2},
@@ -27,6 +30,7 @@
     },
     "standard_audit_bounty": {
       "isSafe": true,
+      "isSafeUnderStress": true,
       "bounty": {"num": 5000, "den": 1},
       "proofCost": {"num": 500, "den": 1},
       "solverBond": {"num": 500, "den": 1},
@@ -39,6 +43,7 @@
       "specCatchProb": {"num": 9, "den": 10},
       "panelSize": 5,
       "derived": {
+        "totalTier0Fee": {"num": 125, "den": 1},
         "tier1Fee": {"num": 1000, "den": 1},
         "slashAmount": {"num": 4250, "den": 1},
         "perJurorBribeFloor": {"num": 3418, "den": 1},

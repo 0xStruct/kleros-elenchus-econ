@@ -10,6 +10,10 @@ namespace KlerosElenchus
 def tier1Fee (cfg : CourtConfig) : Rat :=
   cfg.appealMultiplier * cfg.tier0Fee
 
+/-- Total Tier-0 arbitration fee charged up front across all `panelSize` jurors. -/
+def totalTier0Fee (cfg : CourtConfig) : Rat :=
+  ((cfg.panelSize : Int) : Rat) * cfg.tier0Fee
+
 /-- Stake slashed from an incoherent Tier-0 juror `alpha * s`. -/
 def slashAmount (cfg : CourtConfig) : Rat :=
   cfg.slashFraction * cfg.jurorStake

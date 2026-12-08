@@ -11,6 +11,8 @@ private def ratToJson (r : Rat) : String :=
 
 private def presetToJson (name : String) (cfg : CourtConfig) : String :=
   let safe := isSafeConfig cfg defaultEps defaultPErr
+  let safeStress := isSafeConfigWithStress cfg defaultEps defaultPErr defaultPnkStress
+  let totF0 := totalTier0Fee cfg
   let f1 := tier1Fee cfg
   let sl := slashAmount cfg
   let bribe := perJurorBribeFloor cfg
@@ -18,6 +20,7 @@ private def presetToJson (name : String) (cfg : CourtConfig) : String :=
   String.intercalate "\n" [
     s!"    \"{name}\": \{",
     s!"      \"isSafe\": {safe},",
+    s!"      \"isSafeUnderStress\": {safeStress},",
     s!"      \"bounty\": {ratToJson cfg.bounty},",
     s!"      \"proofCost\": {ratToJson cfg.proofCost},",
     s!"      \"solverBond\": {ratToJson cfg.solverBond},",
@@ -30,6 +33,7 @@ private def presetToJson (name : String) (cfg : CourtConfig) : String :=
     s!"      \"specCatchProb\": {ratToJson cfg.specCatchProb},",
     s!"      \"panelSize\": {cfg.panelSize},",
     s!"      \"derived\": \{",
+    s!"        \"totalTier0Fee\": {ratToJson totF0},",
     s!"        \"tier1Fee\": {ratToJson f1},",
     s!"        \"slashAmount\": {ratToJson sl},",
     s!"        \"perJurorBribeFloor\": {ratToJson bribe},",
@@ -41,10 +45,11 @@ private def presetToJson (name : String) (cfg : CourtConfig) : String :=
 def renderSafeParamsJson : String :=
   String.intercalate "\n" [
     "{",
-    "  \"schemaVersion\": \"0.1.0\",",
+    "  \"schemaVersion\": \"0.2.0\",",
     "  \"assumptions\": {",
     s!"    \"tier1ErrorProb\": {ratToJson defaultEps},",
-    s!"    \"lazyErrorProb\": {ratToJson defaultPErr}",
+    s!"    \"lazyErrorProb\": {ratToJson defaultPErr},",
+    s!"    \"pnkStressFactor\": {ratToJson defaultPnkStress}",
     "  },",
     "  \"presets\": {",
     presetToJson "micro_bounty" microBountyPreset ++ ",",
@@ -58,8 +63,8 @@ end KlerosElenchus
 
 open KlerosElenchus in
 def main (args : List String) : IO UInt32 := do
-  let ok1 := isSafeConfig microBountyPreset defaultEps defaultPErr
-  let ok2 := isSafeConfig standardAuditPreset defaultEps defaultPErr
+  let ok1 := isSafeConfigWithStress microBountyPreset defaultEps defaultPErr defaultPnkStress
+  let ok2 := isSafeConfigWithStress standardAuditPreset defaultEps defaultPErr defaultPnkStress
   if !ok1 || !ok2 then
     IO.eprintln "ERROR: preset failed isSafeConfig check!"
     return 1

@@ -41,20 +41,23 @@ A proof submission has quality `ProofQuality`:
 | :--- | :--- | :--- |
 | **Theorem 1 (Anti-Rubber-Stamping)** | `KlerosElenchus.honest_verification_dominant` | If $c_v < p_{\text{err}} \cdot p_{\text{appeal}} \cdot (\alpha s)$, running the deterministic verifier strictly dominates lazy guessing (`lazy pErr`). |
 | **Theorem 1a (Unconditional Rubber-Stamping)** | `KlerosElenchus.honest_verification_dominant_rubber_stamp` | Specializes Theorem 1 to $p_{\text{err}} = 1$: $c_v < p_{\text{appeal}} \cdot (\alpha s)$. |
+| **Theorem 1b (Multi-Juror Nash Equilibrium)** | `KlerosElenchus.honest_verify_nash_equilibrium` | Accounting for coherence redistribution (`panelVerifyUtility`) and majority slashing (`panelLazyUtility`), all-verify is a strict symmetric Nash equilibrium. |
 | **Theorem 2 (Anti-Griefing)** | `KlerosElenchus.anti_griefing_appeal` | If Tier-1 error $\epsilon$ satisfies $\epsilon B < (1 - \epsilon) f_1$, appealing an invalid proof has strictly negative expected utility. |
-| **Theorem 3a (Honest Dominance)** | `KlerosElenchus.spec_gap_dominated_by_honest` | Under any `ValidConfig`, `specGamed` yields strictly lower expected utility than `honestValid`. |
+| **Theorem 2a (Appeal Rationality)** | `KlerosElenchus.AppealRational` | Enforces $f_1 < B$ so a wronged poster strictly benefits from appealing an erroneous Tier-0 ruling. |
+| **Theorem 3a (Honest Dominance)** | `KlerosElenchus.spec_gap_dominated_by_honest` | When $c_{\text{proof}} < q(B + b_s + f_1)$, `specGamed` yields strictly lower expected utility than `honestValid`. |
 | **Theorem 3b (Spec-Gap Deterrence)** | `KlerosElenchus.spec_gap_deterred` | If $(1 - q) B < q (b_s + f_1)$, even an attacker unable to produce an honest proof has strictly negative expected utility from `specGamed`. |
 | **Theorem 4 ($p + \epsilon$ Bribery Bound)** | `KlerosElenchus.bribery_cost_lower_bound` | Corrupting $k \ge \lfloor n/2 \rfloor + 1$ Tier-0 jurors requires total spend $> (\lfloor n/2 \rfloor + 1) \cdot (p_{\text{appeal}}(f_0 + \alpha s) - c_v)$. |
 | **Theorem 4a (Bribery Unprofitable)** | `KlerosElenchus.bribery_unprofitable` | When $B \le \text{minPanelBribeCost}$, any successful majority bribery attack costs strictly more than $B$. |
-| **Theorem 5 (Certificate Soundness)** | `KlerosElenchus.isSafeConfig_sound` | `isSafeConfig cfg eps pErr = true` implies `SafeConfigCert cfg eps pErr` (all 5 properties simultaneously). |
+| **Theorem 5 (Certificate Soundness)** | `KlerosElenchus.isSafeConfig_sound` | `isSafeConfig cfg eps pErr = true` implies `SafeConfigCert cfg eps pErr` (all security properties simultaneously). |
+| **Theorem 5a (PNK Drawdown Stress)** | `KlerosElenchus.isSafeConfigWithStress_sound` | `isSafeConfigWithStress cfg eps pErr gamma = true` certifies safety both nominally and under a $(1 - \gamma)$ `PNK` price crash. |
 
 ---
 
 ## 3. Verified Parameter Presets (`Presets.lean`, `safe-params.json`)
 
-Running `lake exe elenchus-export` validates and emits `safe-params.json`:
-- **`micro_bounty` ($B = 500$):** $b_s = 50$, $s = 1500$, $\alpha = 1/5$, $f_0 = 5$, $\beta = 20$ ($f_1 = 100$), $c_v = 1/2$, $n = 5$ $\implies \text{minPanelBribeCost} = 730.5 > 500$.
-- **`standard_audit_bounty` ($B = 5000$):** $b_s = 500$, $s = 5000$, $\alpha = 1/2$, $f_0 = 25$, $\beta = 40$ ($f_1 = 1000$), $c_v = 2$, $n = 5$ $\implies \text{minPanelBribeCost} = 6054 > 5000$.
+Running `lake exe elenchus-export` validates and emits `safe-params.json` (schema `0.2.0`), certified both nominally and under a 50% `PNK` drawdown ($\gamma = 1/2$):
+- **`micro_bounty` ($B = 500$, $c_{\text{proof}} = 50$):** $b_s = 50$, $s = 2100$, $\alpha = 1/5$, $f_0 = 5$ (`totalTier0Fee` = $25$), $\beta = 20$ ($f_1 = 100 < 500$), $c_v = 1/2$, $n = 5$ $\implies \text{minPanelBribeCost} = 1018.5$ nominal ($514.5 > 500$ under 50% `PNK` crash).
+- **`standard_audit_bounty` ($B = 5000$, $c_{\text{proof}} = 500$):** $b_s = 500$, $s = 8500$, $\alpha = 1/2$, $f_0 = 25$ (`totalTier0Fee` = $125$), $\beta = 40$ ($f_1 = 1000 < 5000$), $c_v = 2$, $n = 5$ $\implies \text{minPanelBribeCost} = 10254$ nominal ($5154 > 5000$ under 50% `PNK` crash).
 
 *(Notably, our formalization caught that a 3-juror panel with $s = 500, \alpha = 1/5$ yields $\text{minPanelBribeCost} = 167 < 500$, making `micro_bounty` bribable; `Tests.lean` includes `underCollateralizedConfig_rejected` as a machine-checked regression test.)*
 
