@@ -1,0 +1,88 @@
+/-
+Copyright (c) 2026 0xStruct / Kleros Elenchus. All rights reserved.
+Released under Apache 2.0 license.
+-/
+import KlerosElenchus.BriberyBounds
+
+namespace KlerosElenchus
+
+/-- Decidable boolean check for `ValidConfig`. -/
+def isValidConfigBool (cfg : CourtConfig) : Bool :=
+  decide (0 < cfg.bounty) &&
+  decide (0 ≤ cfg.solverBond) &&
+  decide (0 < cfg.jurorStake) &&
+  decide (0 < cfg.slashFraction) &&
+  decide (cfg.slashFraction ≤ 1) &&
+  decide (0 < cfg.tier0Fee) &&
+  decide (1 < cfg.appealMultiplier) &&
+  decide (0 < cfg.verifyCost) &&
+  decide (0 < cfg.appealProb) &&
+  decide (cfg.appealProb ≤ 1) &&
+  decide (0 < cfg.specCatchProb) &&
+  decide (cfg.specCatchProb ≤ 1) &&
+  decide (0 < cfg.panelSize)
+
+/-- Decidable safety certificate checking all 5 economic invariants for a `CourtConfig`
+under assumed Tier-1 error bound `eps` and lazy-juror error rate `pErr`. -/
+def isSafeConfig (cfg : CourtConfig) (eps pErr : Rat) : Bool :=
+  isValidConfigBool cfg &&
+  decide (0 ≤ eps) &&
+  decide (eps < 1) &&
+  decide (0 < pErr) &&
+  decide (pErr ≤ 1) &&
+  decide (cfg.verifyCost < pErr * cfg.appealProb * slashAmount cfg) &&
+  decide (cfg.verifyCost < cfg.appealProb * slashAmount cfg) &&
+  decide (eps * cfg.bounty < (1 - eps) * tier1Fee cfg) &&
+  decide ((1 - cfg.specCatchProb) * cfg.bounty <
+    cfg.specCatchProb * (cfg.solverBond + tier1Fee cfg)) &&
+  decide (cfg.bounty ≤ minPanelBribeCost cfg)
+
+/-- Combined safety property guaranteed by `isSafeConfig`. -/
+structure SafeConfigCert (cfg : CourtConfig) (eps pErr : Rat) : Prop where
+  valid : ValidConfig cfg
+  honestDom : HonestVerificationDominant cfg pErr
+  honestDomRubber : HonestVerificationDominant cfg 1
+  antiGrief : AntiGriefing cfg eps
+  specDet : SpecGapDeterred cfg
+  bribeProof : cfg.bounty ≤ minPanelBribeCost cfg
+
+theorem isValidConfigBool_sound (cfg : CourtConfig)
+    (h : isValidConfigBool cfg = true) : ValidConfig cfg := by
+  unfold isValidConfigBool at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩
+  exact {
+    bounty_pos := h1
+    solverBond_nonneg := h2
+    jurorStake_pos := h3
+    slash_pos := h4
+    slash_le_one := h5
+    tier0Fee_pos := h6
+    appealMult_gt_one := h7
+    verifyCost_pos := h8
+    appealProb_pos := h9
+    appealProb_le_one := h10
+    specCatchProb_pos := h11
+    specCatchProb_le_one := h12
+    panelSize_pos := h13
+  }
+
+/-- **Theorem 5 (Soundness of `isSafeConfig`):**
+Whenever `isSafeConfig cfg eps pErr = true`, all 5 economic security properties hold. -/
+theorem isSafeConfig_sound (cfg : CourtConfig) (eps pErr : Rat)
+    (h : isSafeConfig cfg eps pErr = true) :
+    SafeConfigCert cfg eps pErr := by
+  unfold isSafeConfig at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨hVal, _heps0⟩, _heps1⟩, hpErr0⟩, _hpErr1⟩, hTh1⟩, hTh1R⟩, hTh2⟩, hTh3⟩, hTh4⟩
+  have hv : ValidConfig cfg := isValidConfigBool_sound cfg hVal
+  exact {
+    valid := hv
+    honestDom := honest_verification_dominant cfg hv pErr hpErr0 hTh1
+    honestDomRubber := honest_verification_dominant_rubber_stamp cfg hv hTh1R
+    antiGrief := anti_griefing_appeal cfg hv eps hTh2
+    specDet := spec_gap_deterred cfg hv hTh3
+    bribeProof := hTh4
+  }
+
+end KlerosElenchus
