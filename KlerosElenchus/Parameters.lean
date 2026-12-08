@@ -46,6 +46,7 @@ structure SafeConfigCert (cfg : CourtConfig) (eps pErr : Rat) : Prop where
   valid : ValidConfig cfg
   honestDom : HonestVerificationDominant cfg pErr
   honestDomRubber : HonestVerificationDominant cfg 1
+  honestNash : HonestVerifyNashEquilibrium cfg pErr
   antiGrief : AntiGriefing cfg eps
   appealRational : AppealRational cfg
   specDet : SpecGapDeterred cfg
@@ -87,6 +88,7 @@ theorem isSafeConfig_sound (cfg : CourtConfig) (eps pErr : Rat)
     valid := hv
     honestDom := honest_verification_dominant cfg hv pErr hpErr0 hTh1
     honestDomRubber := honest_verification_dominant_rubber_stamp cfg hv hTh1R
+    honestNash := honest_verify_nash_equilibrium cfg hv pErr hpErr0 hTh1
     antiGrief := anti_griefing_appeal cfg hv eps hTh2
     appealRational := hAppRat
     specDet := spec_gap_deterred cfg hv hProofCost hTh3

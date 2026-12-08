@@ -38,6 +38,28 @@ guessing with error probability `pErr`. -/
 def HonestVerificationDominant (cfg : CourtConfig) (pErr : Rat) : Prop :=
   tier0JurorPayoff cfg (.lazy pErr) < tier0JurorPayoff cfg .verify
 
+/-- Expected utility of a verifying Tier-0 juror when `incoherentPeers` other jurors
+are lazy (erring with probability `pErr`), accounting for non-negative coherence
+redistribution from slashed peers (`verifyJurorUtility + bonus >= verifyJurorUtility`). -/
+def panelVerifyUtility (cfg : CourtConfig) (incoherentPeers : Nat) (pErr : Rat) : Rat :=
+  verifyJurorUtility cfg +
+    pErr * cfg.appealProb *
+      (((incoherentPeers : Int) : Rat) * slashAmount cfg / ((cfg.panelSize : Int) : Rat))
+
+/-- Expected utility of a lazy Tier-0 juror when `coherentPeers` other jurors verify.
+If `coherentPeers >= majorityThreshold cfg.panelSize`, the lazy juror is immediately
+incoherent with the Tier-0 majority (slashed with probability `pErr`, without even
+needing an appeal); otherwise slashing occurs with probability `pErr * appealProb`. -/
+def panelLazyUtility (cfg : CourtConfig) (coherentPeers : Nat) (pErr : Rat) : Rat :=
+  let effectiveSlashProb :=
+    if majorityThreshold cfg.panelSize ≤ coherentPeers then pErr else pErr * cfg.appealProb
+  (1 - effectiveSlashProb) * cfg.tier0Fee - effectiveSlashProb * slashAmount cfg
+
+/-- Symmetric Nash Equilibrium condition: when all `n - 1` other jurors verify
+honestly, unilateral deviation to `lazy pErr` is strictly unprofitable. -/
+def HonestVerifyNashEquilibrium (cfg : CourtConfig) (pErr : Rat) : Prop :=
+  panelLazyUtility cfg (cfg.panelSize - 1) pErr < panelVerifyUtility cfg 0 pErr
+
 /-- Anti-griefing condition: appealing an invalid proof when Tier 1 has error rate
 `tier1ErrorProb` yields strictly negative expected utility. -/
 def AntiGriefing (cfg : CourtConfig) (tier1ErrorProb : Rat) : Prop :=

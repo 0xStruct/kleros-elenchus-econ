@@ -29,6 +29,61 @@ theorem honest_verification_dominant_rubber_stamp
   apply honest_verification_dominant cfg h 1 (by decide)
   simpa using hThresh
 
+/-- **Theorem 1b (Multi-Juror Panel Dominance & Symmetric Nash Equilibrium):**
+For any number of verifying peers `coherentPeers` and any `incoherentPeers`,
+`panelLazyUtility cfg coherentPeers pErr < panelVerifyUtility cfg incoherentPeers pErr`
+whenever `c_v < pErr * p_appeal * (alpha * s)`.
+In particular, all-verify is a strict symmetric Nash equilibrium (`HonestVerifyNashEquilibrium`). -/
+theorem panel_verify_dominant
+    (cfg : CourtConfig) (h : ValidConfig cfg)
+    (pErr : Rat) (hpErr : 0 < pErr)
+    (hThresh : cfg.verifyCost < pErr * cfg.appealProb * slashAmount cfg)
+    (coherentPeers incoherentPeers : Nat) :
+    panelLazyUtility cfg coherentPeers pErr <
+      panelVerifyUtility cfg incoherentPeers pErr := by
+  have hDom : lazyJurorUtility cfg pErr < verifyJurorUtility cfg :=
+    honest_verification_dominant cfg h pErr hpErr hThresh
+  have hBonusNonneg :
+      0 ≤ pErr * cfg.appealProb *
+        (((incoherentPeers : Int) : Rat) * slashAmount cfg / ((cfg.panelSize : Int) : Rat)) := by
+    have h1 : 0 ≤ pErr * cfg.appealProb :=
+      Rat.le_of_lt (Rat.mul_pos hpErr h.appealProb_pos)
+    have hSlash : 0 ≤ slashAmount cfg := Rat.le_of_lt (slashAmount_pos cfg h)
+    have hIncoh : (0 : Rat) ≤ ((incoherentPeers : Int) : Rat) := by exact_mod_cast Nat.zero_le _
+    have hPanelPos : (0 : Rat) < ((cfg.panelSize : Int) : Rat) := by exact_mod_cast h.panelSize_pos
+    have hInv : (0 : Rat) ≤ (((cfg.panelSize : Int) : Rat))⁻¹ := Rat.le_of_lt (Rat.inv_pos.mpr hPanelPos)
+    rw [Rat.div_def]
+    exact Rat.mul_nonneg h1 (Rat.mul_nonneg (Rat.mul_nonneg hIncoh hSlash) hInv)
+  have hVerifyGe : verifyJurorUtility cfg ≤ panelVerifyUtility cfg incoherentPeers pErr := by
+    unfold panelVerifyUtility
+    grind
+  have hLazyLe : panelLazyUtility cfg coherentPeers pErr ≤ lazyJurorUtility cfg pErr := by
+    unfold panelLazyUtility lazyJurorUtility
+    split
+    · have hProb : pErr * cfg.appealProb ≤ pErr := by
+        have hOne : cfg.appealProb ≤ 1 := h.appealProb_le_one
+        have hpErrLe : 0 ≤ pErr := Rat.le_of_lt hpErr
+        have := Rat.mul_le_mul_of_nonneg_left hOne hpErrLe
+        simpa using this
+      have hFee : 0 ≤ cfg.tier0Fee := Rat.le_of_lt h.tier0Fee_pos
+      have hSlash : 0 ≤ slashAmount cfg := Rat.le_of_lt (slashAmount_pos cfg h)
+      have h1 : (1 - pErr) * cfg.tier0Fee ≤ (1 - pErr * cfg.appealProb) * cfg.tier0Fee := by
+        apply Rat.mul_le_mul_of_nonneg_right _ hFee
+        grind
+      have h2 : pErr * cfg.appealProb * slashAmount cfg ≤ pErr * slashAmount cfg :=
+        Rat.mul_le_mul_of_nonneg_right hProb hSlash
+      grind
+    · exact Rat.le_refl
+  grind
+
+theorem honest_verify_nash_equilibrium
+    (cfg : CourtConfig) (h : ValidConfig cfg)
+    (pErr : Rat) (hpErr : 0 < pErr)
+    (hThresh : cfg.verifyCost < pErr * cfg.appealProb * slashAmount cfg) :
+    HonestVerifyNashEquilibrium cfg pErr := by
+  unfold HonestVerifyNashEquilibrium
+  exact panel_verify_dominant cfg h pErr hpErr hThresh (cfg.panelSize - 1) 0
+
 /-- **Theorem 2 (Anti-Griefing Appeal Deterrence):**
 If Tier 1's error probability `eps` satisfies `eps * B < (1 - eps) * f_1`,
 then a losing party with an invalid proof has strictly negative expected utility
