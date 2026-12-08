@@ -1,0 +1,47 @@
+{
+  "schemaVersion": "0.1.0",
+  "assumptions": {
+    "tier1ErrorProb": {"num": 1, "den": 100},
+    "lazyErrorProb": {"num": 1, "den": 2}
+  },
+  "presets": {
+    "micro_bounty": {
+      "isSafe": true,
+      "bounty": {"num": 500, "den": 1},
+      "solverBond": {"num": 50, "den": 1},
+      "jurorStake": {"num": 1500, "den": 1},
+      "slashFraction": {"num": 1, "den": 5},
+      "tier0Fee": {"num": 5, "den": 1},
+      "appealMultiplier": {"num": 20, "den": 1},
+      "verifyCost": {"num": 1, "den": 2},
+      "appealProb": {"num": 4, "den": 5},
+      "specCatchProb": {"num": 9, "den": 10},
+      "panelSize": 5,
+      "derived": {
+        "tier1Fee": {"num": 100, "den": 1},
+        "slashAmount": {"num": 300, "den": 1},
+        "perJurorBribeFloor": {"num": 487, "den": 2},
+        "minPanelBribeCost": {"num": 1461, "den": 2}
+      }
+    },
+    "standard_audit_bounty": {
+      "isSafe": true,
+      "bounty": {"num": 5000, "den": 1},
+      "solverBond": {"num": 500, "den": 1},
+      "jurorStake": {"num": 5000, "den": 1},
+      "slashFraction": {"num": 1, "den": 2},
+      "tier0Fee": {"num": 25, "den": 1},
+      "appealMultiplier": {"num": 40, "den": 1},
+      "verifyCost": {"num": 2, "den": 1},
+      "appealProb": {"num": 4, "den": 5},
+      "specCatchProb": {"num": 9, "den": 10},
+      "panelSize": 5,
+      "derived": {
+        "tier1Fee": {"num": 1000, "den": 1},
+        "slashAmount": {"num": 2500, "den": 1},
+        "perJurorBribeFloor": {"num": 2018, "den": 1},
+        "minPanelBribeCost": {"num": 6054, "den": 1}
+      }
+    }
+  }
+}

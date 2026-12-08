@@ -1,0 +1,75 @@
+/-
+Copyright (c) 2026 0xStruct / Kleros Elenchus. All rights reserved.
+Released under Apache 2.0 license.
+-/
+import KlerosElenchus.Presets
+
+namespace KlerosElenchus
+
+private def ratToJson (r : Rat) : String :=
+  s!"\{\"num\": {r.num}, \"den\": {r.den}}"
+
+private def presetToJson (name : String) (cfg : CourtConfig) : String :=
+  let safe := isSafeConfig cfg defaultEps defaultPErr
+  let f1 := tier1Fee cfg
+  let sl := slashAmount cfg
+  let bribe := perJurorBribeFloor cfg
+  let panelBribe := minPanelBribeCost cfg
+  String.intercalate "\n" [
+    s!"    \"{name}\": \{",
+    s!"      \"isSafe\": {safe},",
+    s!"      \"bounty\": {ratToJson cfg.bounty},",
+    s!"      \"solverBond\": {ratToJson cfg.solverBond},",
+    s!"      \"jurorStake\": {ratToJson cfg.jurorStake},",
+    s!"      \"slashFraction\": {ratToJson cfg.slashFraction},",
+    s!"      \"tier0Fee\": {ratToJson cfg.tier0Fee},",
+    s!"      \"appealMultiplier\": {ratToJson cfg.appealMultiplier},",
+    s!"      \"verifyCost\": {ratToJson cfg.verifyCost},",
+    s!"      \"appealProb\": {ratToJson cfg.appealProb},",
+    s!"      \"specCatchProb\": {ratToJson cfg.specCatchProb},",
+    s!"      \"panelSize\": {cfg.panelSize},",
+    s!"      \"derived\": \{",
+    s!"        \"tier1Fee\": {ratToJson f1},",
+    s!"        \"slashAmount\": {ratToJson sl},",
+    s!"        \"perJurorBribeFloor\": {ratToJson bribe},",
+    s!"        \"minPanelBribeCost\": {ratToJson panelBribe}",
+    "      }",
+    "    }"
+  ]
+
+def renderSafeParamsJson : String :=
+  String.intercalate "\n" [
+    "{",
+    "  \"schemaVersion\": \"0.1.0\",",
+    "  \"assumptions\": {",
+    s!"    \"tier1ErrorProb\": {ratToJson defaultEps},",
+    s!"    \"lazyErrorProb\": {ratToJson defaultPErr}",
+    "  },",
+    "  \"presets\": {",
+    presetToJson "micro_bounty" microBountyPreset ++ ",",
+    presetToJson "standard_audit_bounty" standardAuditPreset,
+    "  }",
+    "}",
+    ""
+  ]
+
+end KlerosElenchus
+
+open KlerosElenchus in
+def main (args : List String) : IO UInt32 := do
+  let ok1 := isSafeConfig microBountyPreset defaultEps defaultPErr
+  let ok2 := isSafeConfig standardAuditPreset defaultEps defaultPErr
+  if !ok1 || !ok2 then
+    IO.eprintln "ERROR: preset failed isSafeConfig check!"
+    return 1
+  if args.contains "--check" then
+    let existing ← IO.FS.readFile "safe-params.json"
+    if existing != renderSafeParamsJson then
+      IO.eprintln "ERROR: safe-params.json is out of date; run `lake exe elenchus-export`."
+      return 1
+    IO.println "safe-params.json is up to date and verified."
+    return 0
+  else
+    IO.FS.writeFile "safe-params.json" renderSafeParamsJson
+    IO.println "Wrote verified safe-params.json."
+    return 0
