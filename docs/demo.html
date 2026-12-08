@@ -127,6 +127,37 @@
   </div>
 
   <script>
+    // Exact BigInt Rational arithmetic matching Lean 4 `Rat`
+    function gcdBig(a, b) {
+      a = a < 0n ? -a : a;
+      b = b < 0n ? -b : b;
+      while (b !== 0n) { const t = a % b; a = b; b = t; }
+      return a;
+    }
+    function rat(num, den = 1n) {
+      num = BigInt(num); den = BigInt(den);
+      if (den < 0n) { num = -num; den = -den; }
+      if (num === 0n) return { num: 0n, den: 1n };
+      const g = gcdBig(num, den);
+      return { num: num / g, den: den / g };
+    }
+    function ratFromNum(x) {
+      const s = String(x);
+      if (!s.includes('.')) return rat(BigInt(s), 1n);
+      const [intPart, fracPart] = s.split('.');
+      const scale = 10n ** BigInt(fracPart.length);
+      const sign = intPart.startsWith('-') ? -1n : 1n;
+      const absInt = BigInt(intPart.replace('-', '') || '0');
+      return rat(sign * (absInt * scale + BigInt(fracPart)), scale);
+    }
+    const rAdd = (a, b) => rat(a.num * b.den + b.num * a.den, a.den * b.den);
+    const rSub = (a, b) => rat(a.num * b.den - b.num * a.den, a.den * b.den);
+    const rMul = (a, b) => rat(a.num * b.num, a.den * b.den);
+    const rLt  = (a, b) => a.num * b.den < b.num * a.den;
+    const rLe  = (a, b) => a.num * b.den <= b.num * a.den;
+    const rToNum = (a) => Number(a.num) / Number(a.den);
+    const rJson = (a) => ({ num: Number(a.num), den: Number(a.den) });
+
     const PRESETS = {
       micro:    { bounty: 500,  proofCost: 50,  bond: 50,  stake: 2100, alpha: 0.2, panel: 5, f0: 5,  beta: 20, gamma: 0.5 },
       audit:    { bounty: 5000, proofCost: 500, bond: 500, stake: 8500, alpha: 0.5, panel: 5, f0: 25, beta: 40, gamma: 0.5 },
@@ -136,6 +167,12 @@
     };
 
     const ASSUMP = { pAppeal: 0.8, q: 0.9, eps: 0.01, pErr: 0.5 };
+    const R_ONE = rat(1n, 1n);
+    const R_PAPPEAL = rat(4n, 5n);
+    const R_Q = rat(9n, 10n);
+    const R_EPS = rat(1n, 100n);
+    const R_PERR = rat(1n, 2n);
+
     let state = { ...PRESETS.micro };
     let scenario = 'honest';
 
@@ -160,29 +197,50 @@
     }
 
     function evaluate(cfg) {
-      const f1 = cfg.beta * cfg.f0;
-      const totF0 = cfg.panel * cfg.f0;
-      const maj = Math.floor(cfg.panel / 2) + 1;
-      const cv = cfg.bounty >= 2000 ? 2 : 0.5;
-      const slash = cfg.alpha * cfg.stake;
-      const bribeFloor = ASSUMP.pAppeal * (cfg.f0 + slash) - cv;
-      const minPanelBribe = maj * bribeFloor;
+      const rB    = ratFromNum(cfg.bounty);
+      const rPc   = ratFromNum(cfg.proofCost);
+      const rBs   = ratFromNum(cfg.bond);
+      const rS    = ratFromNum(cfg.stake);
+      const rAlp  = ratFromNum(cfg.alpha);
+      const rF0   = ratFromNum(cfg.f0);
+      const rBeta = ratFromNum(cfg.beta);
+      const rGam  = ratFromNum(cfg.gamma);
+      const rPan  = rat(BigInt(cfg.panel), 1n);
+      const majN  = Math.floor(cfg.panel / 2) + 1;
+      const rMaj  = rat(BigInt(majN), 1n);
+      const rCv   = cfg.bounty >= 2000 ? rat(2n, 1n) : rat(1n, 2n);
 
-      const stressedSlash = cfg.alpha * (cfg.gamma * cfg.stake);
-      const stressedBribeFloor = ASSUMP.pAppeal * (cfg.f0 + stressedSlash) - cv;
-      const stressedPanelBribe = maj * stressedBribeFloor;
+      const rF1 = rMul(rBeta, rF0);
+      const rTotF0 = rMul(rPan, rF0);
+      const rSlash = rMul(rAlp, rS);
+      const rBribeFloor = rSub(rMul(R_PAPPEAL, rAdd(rF0, rSlash)), rCv);
+      const rMinPanelBribe = rMul(rMaj, rBribeFloor);
 
-      const th1 = cv < ASSUMP.pErr * ASSUMP.pAppeal * slash;
-      const th1Stress = cv < ASSUMP.pErr * ASSUMP.pAppeal * stressedSlash;
-      const th2 = ASSUMP.eps * cfg.bounty < (1 - ASSUMP.eps) * f1;
-      const appRat = f1 < cfg.bounty;
-      const th3a = cfg.proofCost < ASSUMP.q * (cfg.bounty + cfg.bond + f1);
-      const th3b = (1 - ASSUMP.q) * cfg.bounty < ASSUMP.q * (cfg.bond + f1);
-      const th4 = cfg.bounty <= minPanelBribe;
-      const th4Stress = cfg.bounty <= stressedPanelBribe;
+      const rStressedSlash = rMul(rAlp, rMul(rGam, rS));
+      const rStressedFloor = rSub(rMul(R_PAPPEAL, rAdd(rF0, rStressedSlash)), rCv);
+      const rStressedPanelBribe = rMul(rMaj, rStressedFloor);
 
-      const allPass = th1 && th1Stress && th2 && appRat && th3a && th3b && th4 && th4Stress;
-      return { f1, totF0, maj, cv, slash, minPanelBribe, stressedPanelBribe, th1, th1Stress, th2, appRat, th3a, th3b, th4, th4Stress, allPass };
+      const th1 = rLt(rCv, rMul(R_PERR, rMul(R_PAPPEAL, rSlash)));
+      const th1Stress = rLt(rCv, rMul(R_PERR, rMul(R_PAPPEAL, rStressedSlash)));
+      const th2 = rLt(rMul(R_EPS, rB), rMul(rSub(R_ONE, R_EPS), rF1));
+      const appFeeLtB = rLt(rF1, rB);
+      const appEvPos = rLt(rMul(rSub(R_ONE, R_Q), rF1), rMul(R_Q, rB));
+      const appRat = appFeeLtB && appEvPos;
+      const th3a = rLt(rPc, rMul(R_Q, rAdd(rB, rAdd(rBs, rF1))));
+      const th3b = rLt(rMul(rSub(R_ONE, R_Q), rB), rMul(R_Q, rAdd(rBs, rF1)));
+      const th4 = rLe(rB, rMinPanelBribe);
+      const th4Stress = rLe(rB, rStressedPanelBribe);
+
+      const nomPass = th1 && th2 && appRat && th3a && th3b && th4;
+      const allPass = nomPass && th1Stress && th4Stress;
+
+      return {
+        rats: { rB, rPc, rBs, rS, rAlp, rF0, rBeta, rCv, rF1, rTotF0, rSlash, rBribeFloor, rMinPanelBribe },
+        f1: rToNum(rF1), totF0: rToNum(rTotF0), maj: majN, cv: rToNum(rCv),
+        slash: rToNum(rSlash), minPanelBribe: rToNum(rMinPanelBribe),
+        stressedPanelBribe: rToNum(rStressedPanelBribe),
+        th1, th1Stress, th2, appRat, th3a, th3b, th4, th4Stress, nomPass, allPass
+      };
     }
 
     function render() {
@@ -285,23 +343,37 @@
 
     function copyJson() {
       const r = evaluate(state);
+      const x = r.rats;
       const out = {
-        schemaVersion: "0.2.0-sim",
-        isSafeUnderStress: r.allPass,
-        bounty: state.bounty,
-        proofCost: state.proofCost,
-        solverBond: state.bond,
-        jurorStake: state.stake,
-        slashFraction: state.alpha,
-        tier0Fee: state.f0,
-        appealMultiplier: state.beta,
-        panelSize: state.panel,
-        pnkStressFactor: state.gamma,
-        derived: {
-          totalTier0Fee: r.totF0,
-          tier1Fee: r.f1,
-          minPanelBribeCost: r.minPanelBribe,
-          stressedPanelBribeCost: r.stressedPanelBribe
+        schemaVersion: "0.2.0",
+        assumptions: {
+          tier1ErrorProb: rJson(R_EPS),
+          lazyErrorProb: rJson(R_PERR),
+          pnkStressFactor: rJson(ratFromNum(state.gamma))
+        },
+        presets: {
+          custom: {
+            isSafe: r.nomPass,
+            isSafeUnderStress: r.allPass,
+            bounty: rJson(x.rB),
+            proofCost: rJson(x.rPc),
+            solverBond: rJson(x.rBs),
+            jurorStake: rJson(x.rS),
+            slashFraction: rJson(x.rAlp),
+            tier0Fee: rJson(x.rF0),
+            appealMultiplier: rJson(x.rBeta),
+            verifyCost: rJson(x.rCv),
+            appealProb: rJson(R_PAPPEAL),
+            specCatchProb: rJson(R_Q),
+            panelSize: state.panel,
+            derived: {
+              totalTier0Fee: rJson(x.rTotF0),
+              tier1Fee: rJson(x.rF1),
+              slashAmount: rJson(x.rSlash),
+              perJurorBribeFloor: rJson(x.rBribeFloor),
+              minPanelBribeCost: rJson(x.rMinPanelBribe)
+            }
+          }
         }
       };
       navigator.clipboard.writeText(JSON.stringify(out, null, 2));

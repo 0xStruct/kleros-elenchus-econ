@@ -41,9 +41,9 @@ A proof submission has quality `ProofQuality`:
 | :--- | :--- | :--- |
 | **Theorem 1 (Anti-Rubber-Stamping)** | `KlerosElenchus.honest_verification_dominant` | If $c_v < p_{\text{err}} \cdot p_{\text{appeal}} \cdot (\alpha s)$, running the deterministic verifier strictly dominates lazy guessing (`lazy pErr`). |
 | **Theorem 1a (Unconditional Rubber-Stamping)** | `KlerosElenchus.honest_verification_dominant_rubber_stamp` | Specializes Theorem 1 to $p_{\text{err}} = 1$: $c_v < p_{\text{appeal}} \cdot (\alpha s)$. |
-| **Theorem 1b (Multi-Juror Nash Equilibrium)** | `KlerosElenchus.honest_verify_nash_equilibrium` | Accounting for coherence redistribution (`panelVerifyUtility`) and majority slashing (`panelLazyUtility`), all-verify is a strict symmetric Nash equilibrium. |
+| **Theorem 1b (Multi-Juror Nash Equilibrium)** | `KlerosElenchus.honest_verify_nash_equilibrium` | For all lazy strategies with error rate $p_{\text{err}} \in [p_{\text{err,min}}, 1]$, all-verify is a strict symmetric Nash equilibrium (`HonestVerifyNashEquilibriumAt`). |
 | **Theorem 2 (Anti-Griefing)** | `KlerosElenchus.anti_griefing_appeal` | If Tier-1 error $\epsilon$ satisfies $\epsilon B < (1 - \epsilon) f_1$, appealing an invalid proof has strictly negative expected utility. |
-| **Theorem 2a (Appeal Rationality)** | `KlerosElenchus.AppealRational` | Enforces $f_1 < B$ so a wronged poster strictly benefits from appealing an erroneous Tier-0 ruling. |
+| **Theorem 2a (Appeal Rationality)** | `KlerosElenchus.AppealRational` | Enforces both $f_1 < B$ and positive poster appeal expected value $q B - (1 - q) f_1 > 0$ (`posterSpecAppealUtility`). |
 | **Theorem 3a (Honest Dominance)** | `KlerosElenchus.spec_gap_dominated_by_honest` | When $c_{\text{proof}} < q(B + b_s + f_1)$, `specGamed` yields strictly lower expected utility than `honestValid`. |
 | **Theorem 3b (Spec-Gap Deterrence)** | `KlerosElenchus.spec_gap_deterred` | If $(1 - q) B < q (b_s + f_1)$, even an attacker unable to produce an honest proof has strictly negative expected utility from `specGamed`. |
 | **Theorem 4 ($p + \epsilon$ Bribery Bound)** | `KlerosElenchus.bribery_cost_lower_bound` | Corrupting $k \ge \lfloor n/2 \rfloor + 1$ Tier-0 jurors requires total spend $> (\lfloor n/2 \rfloor + 1) \cdot (p_{\text{appeal}}(f_0 + \alpha s) - c_v)$. |
