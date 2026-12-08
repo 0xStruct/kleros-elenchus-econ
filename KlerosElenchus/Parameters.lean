@@ -95,4 +95,26 @@ theorem isSafeConfig_sound (cfg : CourtConfig) (eps pErr : Rat)
     bribeProof := hTh4
   }
 
+/-- Stressed `CourtConfig` under a `PNK`-vs-bounty price drawdown factor `gamma in (0, 1]`
+(e.g., `gamma = 1/2` models a 50% `PNK` price drop). -/
+def stressConfig (cfg : CourtConfig) (gamma : Rat) : CourtConfig :=
+  { cfg with jurorStake := gamma * cfg.jurorStake }
+
+/-- Decidable certificate checking that `cfg` remains safe both at nominal `PNK`
+value and under a `PNK` drawdown factor `gamma in (0, 1]`. -/
+def isSafeConfigWithStress (cfg : CourtConfig) (eps pErr gamma : Rat) : Bool :=
+  decide (0 < gamma) &&
+  decide (gamma ≤ 1) &&
+  isSafeConfig cfg eps pErr &&
+  isSafeConfig (stressConfig cfg gamma) eps pErr
+
+theorem isSafeConfigWithStress_sound (cfg : CourtConfig) (eps pErr gamma : Rat)
+    (h : isSafeConfigWithStress cfg eps pErr gamma = true) :
+    SafeConfigCert cfg eps pErr ∧ SafeConfigCert (stressConfig cfg gamma) eps pErr := by
+  unfold isSafeConfigWithStress at h
+  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+  rcases h with ⟨⟨⟨_, _⟩, hNom⟩, hStress⟩
+  exact ⟨isSafeConfig_sound cfg eps pErr hNom,
+         isSafeConfig_sound (stressConfig cfg gamma) eps pErr hStress⟩
+
 end KlerosElenchus

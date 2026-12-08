@@ -9,25 +9,37 @@ open KlerosElenchus
 -- Machine-checked proofs that both exported presets satisfy `isSafeConfig`
 -- and therefore carry a full `SafeConfigCert`.
 theorem microBountyPreset_safe :
-    isSafeConfig microBountyPreset defaultEps defaultPErr = true := by
+    isSafeConfigWithStress microBountyPreset defaultEps defaultPErr defaultPnkStress = true := by
   decide +kernel
 
 theorem microBountyPreset_cert :
-    SafeConfigCert microBountyPreset defaultEps defaultPErr :=
-  isSafeConfig_sound microBountyPreset defaultEps defaultPErr microBountyPreset_safe
+    SafeConfigCert microBountyPreset defaultEps defaultPErr ∧
+      SafeConfigCert (stressConfig microBountyPreset defaultPnkStress) defaultEps defaultPErr :=
+  isSafeConfigWithStress_sound microBountyPreset defaultEps defaultPErr defaultPnkStress
+    microBountyPreset_safe
 
 theorem standardAuditPreset_safe :
-    isSafeConfig standardAuditPreset defaultEps defaultPErr = true := by
+    isSafeConfigWithStress standardAuditPreset defaultEps defaultPErr defaultPnkStress = true := by
   decide +kernel
 
 theorem standardAuditPreset_cert :
-    SafeConfigCert standardAuditPreset defaultEps defaultPErr :=
-  isSafeConfig_sound standardAuditPreset defaultEps defaultPErr standardAuditPreset_safe
+    SafeConfigCert standardAuditPreset defaultEps defaultPErr ∧
+      SafeConfigCert (stressConfig standardAuditPreset defaultPnkStress) defaultEps defaultPErr :=
+  isSafeConfigWithStress_sound standardAuditPreset defaultEps defaultPErr defaultPnkStress
+    standardAuditPreset_safe
+
+-- Negative test: `jurorStake = 1500` passes nominal checks, but fails under a 50% PNK crash.
+def pnkCrashVulnerableConfig : CourtConfig :=
+  { microBountyPreset with jurorStake := 1500 }
+
+theorem pnkCrashVulnerableConfig_rejected :
+    isSafeConfigWithStress pnkCrashVulnerableConfig defaultEps defaultPErr defaultPnkStress = false := by
+  decide +kernel
 
 -- Negative test: reducing `panelSize` to 3 on `microBountyPreset` makes
 -- `minPanelBribeCost < bounty` and is rejected by `isSafeConfig`.
 def underCollateralizedConfig : CourtConfig :=
-  { microBountyPreset with panelSize := 3 }
+  { microBountyPreset with jurorStake := 1500, panelSize := 3 }
 
 theorem underCollateralizedConfig_rejected :
     isSafeConfig underCollateralizedConfig defaultEps defaultPErr = false := by

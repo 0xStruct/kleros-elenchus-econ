@@ -10,7 +10,7 @@
       "bounty": {"num": 500, "den": 1},
       "proofCost": {"num": 50, "den": 1},
       "solverBond": {"num": 50, "den": 1},
-      "jurorStake": {"num": 1500, "den": 1},
+      "jurorStake": {"num": 2100, "den": 1},
       "slashFraction": {"num": 1, "den": 5},
       "tier0Fee": {"num": 5, "den": 1},
       "appealMultiplier": {"num": 20, "den": 1},
@@ -20,9 +20,9 @@
       "panelSize": 5,
       "derived": {
         "tier1Fee": {"num": 100, "den": 1},
-        "slashAmount": {"num": 300, "den": 1},
-        "perJurorBribeFloor": {"num": 487, "den": 2},
-        "minPanelBribeCost": {"num": 1461, "den": 2}
+        "slashAmount": {"num": 420, "den": 1},
+        "perJurorBribeFloor": {"num": 679, "den": 2},
+        "minPanelBribeCost": {"num": 2037, "den": 2}
       }
     },
     "standard_audit_bounty": {
@@ -30,7 +30,7 @@
       "bounty": {"num": 5000, "den": 1},
       "proofCost": {"num": 500, "den": 1},
       "solverBond": {"num": 500, "den": 1},
-      "jurorStake": {"num": 5000, "den": 1},
+      "jurorStake": {"num": 8500, "den": 1},
       "slashFraction": {"num": 1, "den": 2},
       "tier0Fee": {"num": 25, "den": 1},
       "appealMultiplier": {"num": 40, "den": 1},
@@ -40,9 +40,9 @@
       "panelSize": 5,
       "derived": {
         "tier1Fee": {"num": 1000, "den": 1},
-        "slashAmount": {"num": 2500, "den": 1},
-        "perJurorBribeFloor": {"num": 2018, "den": 1},
-        "minPanelBribeCost": {"num": 6054, "den": 1}
+        "slashAmount": {"num": 4250, "den": 1},
+        "perJurorBribeFloor": {"num": 3418, "den": 1},
+        "minPanelBribeCost": {"num": 10254, "den": 1}
       }
     }
   }

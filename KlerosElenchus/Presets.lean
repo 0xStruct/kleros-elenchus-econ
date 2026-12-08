@@ -11,7 +11,7 @@ def microBountyPreset : CourtConfig := {
   bounty           := 500
   proofCost        := 50
   solverBond       := 50
-  jurorStake       := 1500
+  jurorStake       := 2100
   slashFraction    := 1 / 5
   tier0Fee         := 5
   appealMultiplier := 20
@@ -26,7 +26,7 @@ def standardAuditPreset : CourtConfig := {
   bounty           := 5000
   proofCost        := 500
   solverBond       := 500
-  jurorStake       := 5000
+  jurorStake       := 8500
   slashFraction    := 1 / 2
   tier0Fee         := 25
   appealMultiplier := 40
@@ -38,5 +38,6 @@ def standardAuditPreset : CourtConfig := {
 
 def defaultEps : Rat := 1 / 100
 def defaultPErr : Rat := 1 / 2
+def defaultPnkStress : Rat := 1 / 2
 
 end KlerosElenchus
