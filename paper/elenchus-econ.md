@@ -1,0 +1,65 @@
+# Kleros Elenchus: Machine-Checked Cryptoeconomics for Two-Tier Agentic-to-Human Arbitration
+
+**Author:** 0xStruct  
+**Repository:** `kleros-elenchus-econ` (Track 2 of the Kleros Elenchus Suite)  
+**Toolchain:** Lean 4 (`v4.36.0`, exact rational arithmetic `Rat`, zero external axioms beyond standard Lean core)
+
+---
+
+## Abstract
+
+Kleros V2 introduces modular **Dispute Kits** and **Agentic Commerce Courts (Court #34)** where fast, low-cost AI/automated jurors adjudicate initial disputes and contested rulings escalate to human specialist courts. While this two-tier architecture unlocks machine-speed resolution for verifiable deliverables (such as formal proofs, smart-contract invariants, and AI-generated code), its security depends on delicate incentive inequalities: automated jurors must not rubber-stamp, losing parties must not grief the human court, solvers must not game weak specifications, and bribery must remain unprofitable.
+
+We formalize this two-tier escalation game in **Lean 4** and prove five core safety theorems, together with a computable, sound parameter certificate (`isSafeConfig`) that exports verified court presets to `safe-params.json` for direct consumption by on-chain Kleros V2 Dispute Kits (`kleros-elenchus-kit`).
+
+---
+
+## 1. Two-Tier Model (`Basic.lean`, `Payoffs.lean`, `TwoTierGame.lean`)
+
+A `CourtConfig` specifies exact rational parameters:
+- $B > 0$: escrowed bounty (`bounty`),
+- $b_s \ge 0$: solver submission bond (`solverBond`),
+- $s > 0$: per-juror `PNK` stake in Tier 0 (`jurorStake`),
+- $\alpha \in (0, 1]$: slashing fraction (`slashFraction`),
+- $f_0 > 0$: per-juror Tier-0 fee (`tier0Fee`),
+- $\beta > 1$: appeal multiplier (`appealMultiplier`, so Tier-1 fee $f_1 = \beta f_0$),
+- $c_v > 0$: deterministic verification cost (`verifyCost`),
+- $p_{\text{appeal}} \in (0, 1]$: probability a wronged party appeals an erroneous Tier-0 ruling (`appealProb`),
+- $q \in (0, 1]$: probability Tier-1 human jurors catch a specification-gap exploit (`specCatchProb`),
+- $n \ge 1$: Tier-0 panel size (`panelSize`, majority threshold $\lfloor n/2 \rfloor + 1$).
+
+A proof submission has quality `ProofQuality`:
+1. `honestValid`: passes Tier-0 deterministic checking and satisfies Tier-1 human specification intent.
+2. `specGamed`: passes Tier-0 deterministic checking (e.g., via a vacuous spec `False → P`), but fails Tier-1 human review with probability $q$.
+3. `invalid`: fails Tier-0 deterministic checking.
+
+---
+
+## 2. Proven Theorems (`Equilibria.lean`, `BriberyBounds.lean`, `Parameters.lean`)
+
+| Theorem | Lean 4 Identifier | Guarantee |
+| :--- | :--- | :--- |
+| **Theorem 1 (Anti-Rubber-Stamping)** | `KlerosElenchus.honest_verification_dominant` | If $c_v < p_{\text{err}} \cdot p_{\text{appeal}} \cdot (\alpha s)$, running the deterministic verifier strictly dominates lazy guessing (`lazy pErr`). |
+| **Theorem 1a (Unconditional Rubber-Stamping)** | `KlerosElenchus.honest_verification_dominant_rubber_stamp` | Specializes Theorem 1 to $p_{\text{err}} = 1$: $c_v < p_{\text{appeal}} \cdot (\alpha s)$. |
+| **Theorem 2 (Anti-Griefing)** | `KlerosElenchus.anti_griefing_appeal` | If Tier-1 error $\epsilon$ satisfies $\epsilon B < (1 - \epsilon) f_1$, appealing an invalid proof has strictly negative expected utility. |
+| **Theorem 3a (Honest Dominance)** | `KlerosElenchus.spec_gap_dominated_by_honest` | Under any `ValidConfig`, `specGamed` yields strictly lower expected utility than `honestValid`. |
+| **Theorem 3b (Spec-Gap Deterrence)** | `KlerosElenchus.spec_gap_deterred` | If $(1 - q) B < q (b_s + f_1)$, even an attacker unable to produce an honest proof has strictly negative expected utility from `specGamed`. |
+| **Theorem 4 ($p + \epsilon$ Bribery Bound)** | `KlerosElenchus.bribery_cost_lower_bound` | Corrupting $k \ge \lfloor n/2 \rfloor + 1$ Tier-0 jurors requires total spend $> (\lfloor n/2 \rfloor + 1) \cdot (p_{\text{appeal}}(f_0 + \alpha s) - c_v)$. |
+| **Theorem 4a (Bribery Unprofitable)** | `KlerosElenchus.bribery_unprofitable` | When $B \le \text{minPanelBribeCost}$, any successful majority bribery attack costs strictly more than $B$. |
+| **Theorem 5 (Certificate Soundness)** | `KlerosElenchus.isSafeConfig_sound` | `isSafeConfig cfg eps pErr = true` implies `SafeConfigCert cfg eps pErr` (all 5 properties simultaneously). |
+
+---
+
+## 3. Verified Parameter Presets (`Presets.lean`, `safe-params.json`)
+
+Running `lake exe elenchus-export` validates and emits `safe-params.json`:
+- **`micro_bounty` ($B = 500$):** $b_s = 50$, $s = 1500$, $\alpha = 1/5$, $f_0 = 5$, $\beta = 20$ ($f_1 = 100$), $c_v = 1/2$, $n = 5$ $\implies \text{minPanelBribeCost} = 730.5 > 500$.
+- **`standard_audit_bounty` ($B = 5000$):** $b_s = 500$, $s = 5000$, $\alpha = 1/2$, $f_0 = 25$, $\beta = 40$ ($f_1 = 1000$), $c_v = 2$, $n = 5$ $\implies \text{minPanelBribeCost} = 6054 > 5000$.
+
+*(Notably, our formalization caught that a 3-juror panel with $s = 500, \alpha = 1/5$ yields $\text{minPanelBribeCost} = 167 < 500$, making `micro_bounty` bribable; `Tests.lean` includes `underCollateralizedConfig_rejected` as a machine-checked regression test.)*
+
+---
+
+## 4. Next: `kleros-elenchus-kit` (Tracks 3 + 4)
+
+The exported `safe-params.json` directly parameterizes `DisputeKitElenchus.sol` and `ElenchusEscrow.sol` on Arbitrum / Kleros V2, paired with a zero-`Mathlib` Lean 4 proof checker and formally verified juror policy kernel.
