@@ -7,7 +7,7 @@
 > **Deterministic Gate. Adversarial Truth.**
 > Track 2 of the Kleros Elenchus Suite — Machine-checked cryptoeconomics and mechanism design in Lean 4 for Kleros V2’s 2-tier **Agentic → Human** dispute resolution architecture (Court #34).
 
-* **Interactive Simulator:** Open [`docs/index.html`](docs/index.html) (GitHub Pages ready) to explore presets, PNK drawdown stress-testing, and 2-tier escalation flows.
+* **Landing Page & Interactive Simulator:** Open [`docs/index.html`](docs/index.html) (and [`docs/demo.html`](docs/demo.html), GitHub Pages ready) to explore presets, PNK drawdown stress-testing, and 2-tier escalation flows.
 
 ## Kleros Elenchus Suite
 
