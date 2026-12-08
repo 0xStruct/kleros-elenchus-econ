@@ -36,6 +36,7 @@ def isSafeConfig (cfg : CourtConfig) (eps pErr : Rat) : Bool :=
   decide (cfg.verifyCost < cfg.appealProb * slashAmount cfg) &&
   decide (eps * cfg.bounty < (1 - eps) * tier1Fee cfg) &&
   decide (tier1Fee cfg < cfg.bounty) &&
+  decide ((1 - cfg.specCatchProb) * tier1Fee cfg < cfg.specCatchProb * cfg.bounty) &&
   decide (cfg.proofCost < cfg.specCatchProb * (cfg.bounty + cfg.solverBond + tier1Fee cfg)) &&
   decide ((1 - cfg.specCatchProb) * cfg.bounty <
     cfg.specCatchProb * (cfg.solverBond + tier1Fee cfg)) &&
@@ -46,7 +47,7 @@ structure SafeConfigCert (cfg : CourtConfig) (eps pErr : Rat) : Prop where
   valid : ValidConfig cfg
   honestDom : HonestVerificationDominant cfg pErr
   honestDomRubber : HonestVerificationDominant cfg 1
-  honestNash : HonestVerifyNashEquilibrium cfg pErr
+  honestNash : HonestVerifyNashEquilibriumAt cfg pErr
   antiGrief : AntiGriefing cfg eps
   appealRational : AppealRational cfg
   specDet : SpecGapDeterred cfg
@@ -82,8 +83,12 @@ theorem isSafeConfig_sound (cfg : CourtConfig) (eps pErr : Rat)
     SafeConfigCert cfg eps pErr := by
   unfold isSafeConfig at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hVal, _heps0⟩, _heps1⟩, hpErr0⟩, _hpErr1⟩, hTh1⟩, hTh1R⟩, hTh2⟩, hAppRat⟩, hProofCost⟩, hTh3⟩, hTh4⟩
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hVal, _heps0⟩, _heps1⟩, hpErr0⟩, _hpErr1⟩, hTh1⟩, hTh1R⟩, hTh2⟩, hAppFee⟩, hAppEv⟩, hProofCost⟩, hTh3⟩, hTh4⟩
   have hv : ValidConfig cfg := isValidConfigBool_sound cfg hVal
+  have hAppRat : AppealRational cfg := by
+    refine ⟨hAppFee, ?_⟩
+    unfold posterSpecAppealUtility
+    grind
   exact {
     valid := hv
     honestDom := honest_verification_dominant cfg hv pErr hpErr0 hTh1

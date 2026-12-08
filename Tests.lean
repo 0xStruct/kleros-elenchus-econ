@@ -63,6 +63,27 @@ theorem appealTooExpensiveConfig_rejected :
     isSafeConfig appealTooExpensiveConfig defaultEps defaultPErr = false := by
   decide +kernel
 
+-- Negative test (Finding 2): 25% catch rate, $1,200 solver bond, $400 appeal fee
+-- has `tier1Fee < bounty` (400 < 500), yet poster's appeal EV is -$175 < 0.
+def posterNegativeEvAppealConfig : CourtConfig :=
+  { microBountyPreset with
+      specCatchProb := 1 / 4
+      solverBond := 1200
+      appealMultiplier := 80 }
+
+theorem posterNegativeEvAppealConfig_rejected :
+    isSafeConfig posterNegativeEvAppealConfig defaultEps defaultPErr = false := by
+  decide +kernel
+
+-- Negative test (Finding 3): $900 bounty, $0 solver bond, 100% stress hits exact
+-- tie 90 = 90 on spec-gap deterrence and must be rejected.
+def boundaryTieConfig : CourtConfig :=
+  { microBountyPreset with bounty := 900, proofCost := 90, solverBond := 0 }
+
+theorem boundaryTieConfig_rejected :
+    isSafeConfigWithStress boundaryTieConfig defaultEps defaultPErr 1 = false := by
+  decide +kernel
+
 def main : IO UInt32 := do
   if !isSafeConfig microBountyPreset defaultEps defaultPErr then
     IO.eprintln "FAIL: microBountyPreset"
@@ -81,6 +102,12 @@ def main : IO UInt32 := do
     return 1
   if isSafeConfig appealTooExpensiveConfig defaultEps defaultPErr then
     IO.eprintln "FAIL: appealTooExpensiveConfig should be rejected"
+    return 1
+  if isSafeConfig posterNegativeEvAppealConfig defaultEps defaultPErr then
+    IO.eprintln "FAIL: posterNegativeEvAppealConfig should be rejected"
+    return 1
+  if isSafeConfigWithStress boundaryTieConfig defaultEps defaultPErr 1 then
+    IO.eprintln "FAIL: boundaryTieConfig should be rejected"
     return 1
   IO.println "All KlerosElenchus tests passed."
   return 0

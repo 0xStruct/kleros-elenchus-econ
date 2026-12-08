@@ -56,19 +56,29 @@ def panelLazyUtility (cfg : CourtConfig) (coherentPeers : Nat) (pErr : Rat) : Ra
   (1 - effectiveSlashProb) * cfg.tier0Fee - effectiveSlashProb * slashAmount cfg
 
 /-- Symmetric Nash Equilibrium condition: when all `n - 1` other jurors verify
-honestly, unilateral deviation to `lazy pErr` is strictly unprofitable. -/
-def HonestVerifyNashEquilibrium (cfg : CourtConfig) (pErr : Rat) : Prop :=
-  panelLazyUtility cfg (cfg.panelSize - 1) pErr < panelVerifyUtility cfg 0 pErr
+honestly, unilateral deviation to `lazy pErr` is strictly unprofitable for every
+error rate `pErr` in `[pErrMin, 1]`. -/
+def HonestVerifyNashEquilibriumAt (cfg : CourtConfig) (pErrMin : Rat) : Prop :=
+  ∀ pErr : Rat, pErrMin ≤ pErr → pErr ≤ 1 →
+    panelLazyUtility cfg (cfg.panelSize - 1) pErr < panelVerifyUtility cfg 0 pErr
 
 /-- Anti-griefing condition: appealing an invalid proof when Tier 1 has error rate
 `tier1ErrorProb` yields strictly negative expected utility. -/
 def AntiGriefing (cfg : CourtConfig) (tier1ErrorProb : Rat) : Prop :=
   griefingAppealUtility cfg tier1ErrorProb < 0
 
-/-- Appeal rationality condition: a wronged party strictly benefits from appealing
-an erroneous Tier-0 ruling (`tier1Fee < bounty`). -/
+/-- Poster's expected net gain from appealing a `specGamed` Tier-0 ruling to Tier 1:
+with probability `q` human jurors catch the exploit and the poster recovers `bounty`
+(appeal fee refunded); with probability `1 - q` the exploit slips through and the
+poster forfeits `tier1Fee`. -/
+def posterSpecAppealUtility (cfg : CourtConfig) : Rat :=
+  cfg.specCatchProb * cfg.bounty - (1 - cfg.specCatchProb) * tier1Fee cfg
+
+/-- Appeal rationality condition: (1) `tier1Fee < bounty` (liquidity / deterministic
+invalid-proof appeal) and (2) `posterSpecAppealUtility > 0` (positive expected value
+when appealing a `specGamed` ruling under catch probability `q`). -/
 def AppealRational (cfg : CourtConfig) : Prop :=
-  tier1Fee cfg < cfg.bounty
+  tier1Fee cfg < cfg.bounty ∧ 0 < posterSpecAppealUtility cfg
 
 /-- Specification-gap deterrence (strict): submitting a gamed spec yields strictly
 less expected utility than submitting an honest proof, AND strictly negative expected

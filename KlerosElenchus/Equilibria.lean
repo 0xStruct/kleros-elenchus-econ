@@ -78,11 +78,21 @@ theorem panel_verify_dominant
 
 theorem honest_verify_nash_equilibrium
     (cfg : CourtConfig) (h : ValidConfig cfg)
-    (pErr : Rat) (hpErr : 0 < pErr)
-    (hThresh : cfg.verifyCost < pErr * cfg.appealProb * slashAmount cfg) :
-    HonestVerifyNashEquilibrium cfg pErr := by
-  unfold HonestVerifyNashEquilibrium
-  exact panel_verify_dominant cfg h pErr hpErr hThresh (cfg.panelSize - 1) 0
+    (pErrMin : Rat) (hpErrMin : 0 < pErrMin)
+    (hThresh : cfg.verifyCost < pErrMin * cfg.appealProb * slashAmount cfg) :
+    HonestVerifyNashEquilibriumAt cfg pErrMin := by
+  intro pErr hpLo _hpHi
+  have hpErr : 0 < pErr := by grind
+  have hSlashPos : 0 < slashAmount cfg := slashAmount_pos cfg h
+  have hAppPos : 0 < cfg.appealProb := h.appealProb_pos
+  have hMono : pErrMin * cfg.appealProb * slashAmount cfg ≤
+      pErr * cfg.appealProb * slashAmount cfg := by
+    have h1 : pErrMin * cfg.appealProb ≤ pErr * cfg.appealProb :=
+      Rat.mul_le_mul_of_nonneg_right hpLo (Rat.le_of_lt hAppPos)
+    exact Rat.mul_le_mul_of_nonneg_right h1 (Rat.le_of_lt hSlashPos)
+  have hThresh' : cfg.verifyCost < pErr * cfg.appealProb * slashAmount cfg := by
+    grind
+  exact panel_verify_dominant cfg h pErr hpErr hThresh' (cfg.panelSize - 1) 0
 
 /-- **Theorem 2 (Anti-Griefing Appeal Deterrence):**
 If Tier 1's error probability `eps` satisfies `eps * B < (1 - eps) * f_1`,
