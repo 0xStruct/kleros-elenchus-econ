@@ -1,0 +1,9 @@
+<svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="64" height="64" rx="14" fill="#111115" stroke="#27272A"/>
+  <!-- Left: Falsum _|_ -->
+  <path d="M13 36H27M20 20V36" stroke="#F43F5E" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Right: Verum T -->
+  <path d="M37 20H51M44 20V36" stroke="#34D399" stroke-width="3.2" stroke-linecap="round"/>
+  <!-- Fulcrum Triangle -->
+  <polygon points="32,38 24,49 40,49" fill="#FAFAFA"/>
+</svg>
