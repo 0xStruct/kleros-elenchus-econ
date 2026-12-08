@@ -1,0 +1,14 @@
+name = "kleros-elenchus-econ"
+version = "0.1.0"
+defaultTargets = ["KlerosElenchus", "elenchus-export"]
+
+[[lean_lib]]
+name = "KlerosElenchus"
+
+[[lean_exe]]
+name = "elenchus-export"
+root = "KlerosElenchus.Export"
+
+[[lean_exe]]
+name = "elenchus-tests"
+root = "Tests"

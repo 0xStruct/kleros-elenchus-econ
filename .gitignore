@@ -1,0 +1,28 @@
+# Private planning docs
+docs-private/
+
+# Lean 4 / Lake build artifacts
+.lake/
+**/.lake/
+build/
+**/build/
+*.olean
+*.ilean
+*.trace
+*.hash
+
+# LaTeX / Paper build artifacts
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+      - name: Check for sorry / admit
+        run: |
+          if grep -rnE '\b(sorry|admit)\b' KlerosElenchus/ KlerosElenchus.lean Tests.lean; then
+            echo "Found sorry or admit!"
+            exit 1
+          fi
+      - name: Run parameter export and tests
+        run: |
+          lake exe elenchus-tests
+          lake exe elenchus-export --check
