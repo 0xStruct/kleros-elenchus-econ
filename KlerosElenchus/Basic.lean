@@ -33,6 +33,8 @@ or USD-equivalent) over exact rationals `Rat`. -/
 structure CourtConfig where
   /-- Escrowed bounty value `B > 0`. -/
   bounty : Rat
+  /-- Solver effort/compute cost `c_proof >= 0` to produce an honest proof. -/
+  proofCost : Rat
   /-- Solver submission bond `b_s >= 0` forfeited if caught gaming the spec or losing appeal. -/
   solverBond : Rat
   /-- Per-juror PNK stake `s > 0` in Tier 0 (Agentic Court). -/
@@ -56,6 +58,8 @@ structure CourtConfig where
 /-- Well-formedness invariants for `CourtConfig`. -/
 structure ValidConfig (cfg : CourtConfig) : Prop where
   bounty_pos : 0 < cfg.bounty
+  proofCost_nonneg : 0 ≤ cfg.proofCost
+  proofCost_lt_bounty : cfg.proofCost < cfg.bounty
   solverBond_nonneg : 0 ≤ cfg.solverBond
   jurorStake_pos : 0 < cfg.jurorStake
   slash_pos : 0 < cfg.slashFraction

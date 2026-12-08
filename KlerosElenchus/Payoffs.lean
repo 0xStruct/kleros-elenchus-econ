@@ -45,9 +45,9 @@ def griefingAppealUtility (cfg : CourtConfig) (tier1ErrorProb : Rat) : Rat :=
   tier1ErrorProb * cfg.bounty - (1 - tier1ErrorProb) * tier1Fee cfg
 
 /-- Expected utility of a bounty solver submitting an honest proof (`honestValid`)
-who earns the bounty `B` minus verification/proof effort `0` (normalized). -/
+who earns the bounty `B` minus honest proof-writing cost `proofCost`. -/
 def honestSolverUtility (cfg : CourtConfig) : Rat :=
-  cfg.bounty
+  cfg.bounty - cfg.proofCost
 
 /-- Expected utility of a solver submitting a `specGamed` proof (passes Tier-0 Lean 4
 check via vacuous/gamed spec). Poster challenges to Tier 1; with probability `q`,

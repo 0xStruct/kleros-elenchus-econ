@@ -43,6 +43,11 @@ def HonestVerificationDominant (cfg : CourtConfig) (pErr : Rat) : Prop :=
 def AntiGriefing (cfg : CourtConfig) (tier1ErrorProb : Rat) : Prop :=
   griefingAppealUtility cfg tier1ErrorProb < 0
 
+/-- Appeal rationality condition: a wronged party strictly benefits from appealing
+an erroneous Tier-0 ruling (`tier1Fee < bounty`). -/
+def AppealRational (cfg : CourtConfig) : Prop :=
+  tier1Fee cfg < cfg.bounty
+
 /-- Specification-gap deterrence (strict): submitting a gamed spec yields strictly
 less expected utility than submitting an honest proof, AND strictly negative expected
 utility when the solver has no valid proof (`specGamingSolverUtility cfg < 0`). -/

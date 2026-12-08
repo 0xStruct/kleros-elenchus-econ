@@ -9,6 +9,7 @@ namespace KlerosElenchus
 /-- Recommended preset for micro-bounties ($500) on Kleros V2 Court #34. -/
 def microBountyPreset : CourtConfig := {
   bounty           := 500
+  proofCost        := 50
   solverBond       := 50
   jurorStake       := 1500
   slashFraction    := 1 / 5
@@ -23,6 +24,7 @@ def microBountyPreset : CourtConfig := {
 /-- Recommended preset for standard formal-verification / audit bounties ($5,000). -/
 def standardAuditPreset : CourtConfig := {
   bounty           := 5000
+  proofCost        := 500
   solverBond       := 500
   jurorStake       := 5000
   slashFraction    := 1 / 2

@@ -9,6 +9,8 @@ namespace KlerosElenchus
 /-- Decidable boolean check for `ValidConfig`. -/
 def isValidConfigBool (cfg : CourtConfig) : Bool :=
   decide (0 < cfg.bounty) &&
+  decide (0 ≤ cfg.proofCost) &&
+  decide (cfg.proofCost < cfg.bounty) &&
   decide (0 ≤ cfg.solverBond) &&
   decide (0 < cfg.jurorStake) &&
   decide (0 < cfg.slashFraction) &&
@@ -33,6 +35,8 @@ def isSafeConfig (cfg : CourtConfig) (eps pErr : Rat) : Bool :=
   decide (cfg.verifyCost < pErr * cfg.appealProb * slashAmount cfg) &&
   decide (cfg.verifyCost < cfg.appealProb * slashAmount cfg) &&
   decide (eps * cfg.bounty < (1 - eps) * tier1Fee cfg) &&
+  decide (tier1Fee cfg < cfg.bounty) &&
+  decide (cfg.proofCost < cfg.specCatchProb * (cfg.bounty + cfg.solverBond + tier1Fee cfg)) &&
   decide ((1 - cfg.specCatchProb) * cfg.bounty <
     cfg.specCatchProb * (cfg.solverBond + tier1Fee cfg)) &&
   decide (cfg.bounty ≤ minPanelBribeCost cfg)
@@ -43,6 +47,7 @@ structure SafeConfigCert (cfg : CourtConfig) (eps pErr : Rat) : Prop where
   honestDom : HonestVerificationDominant cfg pErr
   honestDomRubber : HonestVerificationDominant cfg 1
   antiGrief : AntiGriefing cfg eps
+  appealRational : AppealRational cfg
   specDet : SpecGapDeterred cfg
   bribeProof : cfg.bounty ≤ minPanelBribeCost cfg
 
@@ -50,9 +55,11 @@ theorem isValidConfigBool_sound (cfg : CourtConfig)
     (h : isValidConfigBool cfg = true) : ValidConfig cfg := by
   unfold isValidConfigBool at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, hpc0⟩, hpc1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩
   exact {
     bounty_pos := h1
+    proofCost_nonneg := hpc0
+    proofCost_lt_bounty := hpc1
     solverBond_nonneg := h2
     jurorStake_pos := h3
     slash_pos := h4
@@ -68,20 +75,21 @@ theorem isValidConfigBool_sound (cfg : CourtConfig)
   }
 
 /-- **Theorem 5 (Soundness of `isSafeConfig`):**
-Whenever `isSafeConfig cfg eps pErr = true`, all 5 economic security properties hold. -/
+Whenever `isSafeConfig cfg eps pErr = true`, all economic security properties hold. -/
 theorem isSafeConfig_sound (cfg : CourtConfig) (eps pErr : Rat)
     (h : isSafeConfig cfg eps pErr = true) :
     SafeConfigCert cfg eps pErr := by
   unfold isSafeConfig at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨hVal, _heps0⟩, _heps1⟩, hpErr0⟩, _hpErr1⟩, hTh1⟩, hTh1R⟩, hTh2⟩, hTh3⟩, hTh4⟩
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hVal, _heps0⟩, _heps1⟩, hpErr0⟩, _hpErr1⟩, hTh1⟩, hTh1R⟩, hTh2⟩, hAppRat⟩, hProofCost⟩, hTh3⟩, hTh4⟩
   have hv : ValidConfig cfg := isValidConfigBool_sound cfg hVal
   exact {
     valid := hv
     honestDom := honest_verification_dominant cfg hv pErr hpErr0 hTh1
     honestDomRubber := honest_verification_dominant_rubber_stamp cfg hv hTh1R
     antiGrief := anti_griefing_appeal cfg hv eps hTh2
-    specDet := spec_gap_deterred cfg hv hTh3
+    appealRational := hAppRat
+    specDet := spec_gap_deterred cfg hv hProofCost hTh3
     bribeProof := hTh4
   }
 

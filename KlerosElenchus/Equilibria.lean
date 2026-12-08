@@ -49,31 +49,26 @@ theorem anti_griefing_deterministic
   grind
 
 /-- **Theorem 3a (Specification-Gap Dominated by Honest Proof):**
-For any valid config (`q > 0`, `B > 0`, `b_s >= 0`, `f_1 > 0`), a `specGamed`
-submission yields strictly lower expected utility than an `honestValid` proof. -/
+When `proofCost < q * (B + b_s + f_1)`, a `specGamed` submission yields strictly
+lower expected utility than an `honestValid` proof. -/
 theorem spec_gap_dominated_by_honest
-    (cfg : CourtConfig) (h : ValidConfig cfg) :
+    (cfg : CourtConfig) (_h : ValidConfig cfg)
+    (hProofCost : cfg.proofCost < cfg.specCatchProb * (cfg.bounty + cfg.solverBond + tier1Fee cfg)) :
     specGamingSolverUtility cfg < honestSolverUtility cfg := by
   unfold specGamingSolverUtility honestSolverUtility
-  have hf1 : 0 < tier1Fee cfg := tier1Fee_pos cfg h
-  have hSum : 0 < cfg.bounty + cfg.solverBond + tier1Fee cfg := by
-    have hb := h.bounty_pos
-    have hbs := h.solverBond_nonneg
-    grind
-  have hProd : 0 < cfg.specCatchProb * (cfg.bounty + cfg.solverBond + tier1Fee cfg) :=
-    Rat.mul_pos h.specCatchProb_pos hSum
   grind
 
 /-- **Theorem 3b (Specification-Gap Unprofitable Without Honest Proof):**
 Even when an attacker cannot produce an honest proof (outside option `0`),
 submitting a `specGamed` proof yields strictly negative expected utility whenever
-`(1 - q) * B < q * (b_s + f_1)`. -/
+`(1 - q) * B < q * (b_s + f_1)` (and `proofCost < q * (B + b_s + f_1)`). -/
 theorem spec_gap_deterred
     (cfg : CourtConfig) (h : ValidConfig cfg)
+    (hProofCost : cfg.proofCost < cfg.specCatchProb * (cfg.bounty + cfg.solverBond + tier1Fee cfg))
     (hThresh : (1 - cfg.specCatchProb) * cfg.bounty <
       cfg.specCatchProb * (cfg.solverBond + tier1Fee cfg)) :
     SpecGapDeterred cfg := by
-  refine ⟨spec_gap_dominated_by_honest cfg h, ?_⟩
+  refine ⟨spec_gap_dominated_by_honest cfg h hProofCost, ?_⟩
   unfold specGamingSolverUtility
   grind
 

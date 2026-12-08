@@ -19,6 +19,7 @@ private def presetToJson (name : String) (cfg : CourtConfig) : String :=
     s!"    \"{name}\": \{",
     s!"      \"isSafe\": {safe},",
     s!"      \"bounty\": {ratToJson cfg.bounty},",
+    s!"      \"proofCost\": {ratToJson cfg.proofCost},",
     s!"      \"solverBond\": {ratToJson cfg.solverBond},",
     s!"      \"jurorStake\": {ratToJson cfg.jurorStake},",
     s!"      \"slashFraction\": {ratToJson cfg.slashFraction},",

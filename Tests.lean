@@ -42,6 +42,15 @@ theorem specGameableConfig_rejected :
     isSafeConfig specGameableConfig defaultEps defaultPErr = false := by
   decide +kernel
 
+-- Negative test: setting `appealMultiplier := 120` (`tier1Fee = 600 > bounty = 500`)
+-- violates `AppealRational` (`tier1Fee < bounty`) and is rejected.
+def appealTooExpensiveConfig : CourtConfig :=
+  { microBountyPreset with appealMultiplier := 120 }
+
+theorem appealTooExpensiveConfig_rejected :
+    isSafeConfig appealTooExpensiveConfig defaultEps defaultPErr = false := by
+  decide +kernel
+
 def main : IO UInt32 := do
   if !isSafeConfig microBountyPreset defaultEps defaultPErr then
     IO.eprintln "FAIL: microBountyPreset"

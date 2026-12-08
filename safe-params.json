@@ -8,6 +8,7 @@
     "micro_bounty": {
       "isSafe": true,
       "bounty": {"num": 500, "den": 1},
+      "proofCost": {"num": 50, "den": 1},
       "solverBond": {"num": 50, "den": 1},
       "jurorStake": {"num": 1500, "den": 1},
       "slashFraction": {"num": 1, "den": 5},
@@ -27,6 +28,7 @@
     "standard_audit_bounty": {
       "isSafe": true,
       "bounty": {"num": 5000, "den": 1},
+      "proofCost": {"num": 500, "den": 1},
       "solverBond": {"num": 500, "den": 1},
       "jurorStake": {"num": 5000, "den": 1},
       "slashFraction": {"num": 1, "den": 2},
