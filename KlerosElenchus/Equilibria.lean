@@ -94,13 +94,16 @@ theorem honest_verify_nash_equilibrium
     grind
   exact panel_verify_dominant cfg h pErr hpErr hThresh' (cfg.panelSize - 1) 0
 
-/-- **Theorem 2 (Anti-Griefing Appeal Deterrence):**
-If Tier 1's error probability `eps` satisfies `eps * B < (1 - eps) * f_1`,
+/-- **Theorem 2 (Anti-Griefing Appeal Deterrence, Two-Sided Crowdfunding):**
+If Tier 1's error probability `eps` satisfies
+`eps * (B + (m_w - 1) * K * f_1) < (1 - eps) * (m_l * K * f_1)`,
 then a losing party with an invalid proof has strictly negative expected utility
 from appealing to the Tier-1 human court. -/
 theorem anti_griefing_appeal
     (cfg : CourtConfig) (_h : ValidConfig cfg)
-    (eps : Rat) (hThresh : eps * cfg.bounty < (1 - eps) * tier1Fee cfg) :
+    (eps : Rat)
+    (hThresh : eps * (cfg.bounty + winnerAppealNetBonus cfg) <
+      (1 - eps) * loserAppealStake cfg) :
     AntiGriefing cfg eps := by
   unfold AntiGriefing griefingAppealUtility
   grind
@@ -110,31 +113,49 @@ theorem anti_griefing_deterministic
     (cfg : CourtConfig) (h : ValidConfig cfg) :
     AntiGriefing cfg 0 := by
   apply anti_griefing_appeal cfg h 0
-  have hf1 : 0 < tier1Fee cfg := tier1Fee_pos cfg h
+  have hl : 0 < loserAppealStake cfg := loserAppealStake_pos cfg h
   grind
 
-/-- **Theorem 3a (Specification-Gap Dominated by Honest Proof):**
-When `proofCost < q * (B + b_s + f_1)`, a `specGamed` submission yields strictly
-lower expected utility than an `honestValid` proof. -/
+/-- **Theorem 3a (Specification-Gap Dominated by Honest Proof, Conditional on Appeal):**
+When `proofCost < q * (B + b_s + m_w * K * f_1) - (1 - q) * (m_l - 1) * K * f_1`,
+a `specGamed` submission appealed to Tier 1 yields strictly lower expected utility
+than an `honestValid` proof. -/
 theorem spec_gap_dominated_by_honest
     (cfg : CourtConfig) (_h : ValidConfig cfg)
-    (hProofCost : cfg.proofCost < cfg.specCatchProb * (cfg.bounty + cfg.solverBond + tier1Fee cfg)) :
-    specGamingSolverUtility cfg < honestSolverUtility cfg := by
-  unfold specGamingSolverUtility honestSolverUtility
+    (hProofCost : cfg.proofCost <
+      cfg.specCatchProb * (cfg.bounty + cfg.solverBond + winnerAppealStake cfg) -
+      (1 - cfg.specCatchProb) * loserAppealNetBonus cfg) :
+    specGamingSolverUtilityOnAppeal cfg < honestSolverUtility cfg := by
+  unfold specGamingSolverUtilityOnAppeal honestSolverUtility
   grind
 
-/-- **Theorem 3b (Specification-Gap Unprofitable Without Honest Proof):**
-Even when an attacker cannot produce an honest proof (outside option `0`),
-submitting a `specGamed` proof yields strictly negative expected utility whenever
-`(1 - q) * B < q * (b_s + f_1)` (and `proofCost < q * (B + b_s + f_1)`). -/
+/-- **Theorem 3b (Specification-Gap Unprofitable Without Honest Proof, Conditional on Appeal):**
+Conditional on a two-sided Tier-1 appeal being funded, submitting a `specGamed`
+proof yields strictly negative expected utility whenever
+`(1 - q) * (B + (m_l - 1) * K * f_1) < q * (b_s + m_w * K * f_1)`. -/
 theorem spec_gap_deterred
     (cfg : CourtConfig) (h : ValidConfig cfg)
-    (hProofCost : cfg.proofCost < cfg.specCatchProb * (cfg.bounty + cfg.solverBond + tier1Fee cfg))
-    (hThresh : (1 - cfg.specCatchProb) * cfg.bounty <
-      cfg.specCatchProb * (cfg.solverBond + tier1Fee cfg)) :
-    SpecGapDeterred cfg := by
+    (hProofCost : cfg.proofCost <
+      cfg.specCatchProb * (cfg.bounty + cfg.solverBond + winnerAppealStake cfg) -
+      (1 - cfg.specCatchProb) * loserAppealNetBonus cfg)
+    (hThresh : (1 - cfg.specCatchProb) * (cfg.bounty + loserAppealNetBonus cfg) <
+      cfg.specCatchProb * (cfg.solverBond + winnerAppealStake cfg)) :
+    SpecGapDeterredOnAppeal cfg := by
   refine ⟨spec_gap_dominated_by_honest cfg h hProofCost, ?_⟩
-  unfold specGamingSolverUtility
+  unfold specGamingSolverUtilityOnAppeal
   grind
+
+/-- **Theorem 3c (Poster Appeal Threshold Under Uncertainty):**
+A poster with belief `rho` that a Tier-0-passing proof is `specGamed` has strictly
+positive expected utility from appealing iff
+`loserAppealStake cfg < rho * q * (B + winnerAppealNetBonus cfg + loserAppealStake cfg)`. -/
+theorem poster_appeal_positive_iff
+    (cfg : CourtConfig) (rho : Rat) :
+    0 < posterSpecAppealUtility cfg rho ↔
+      loserAppealStake cfg <
+        rho * cfg.specCatchProb *
+          (cfg.bounty + winnerAppealNetBonus cfg + loserAppealStake cfg) := by
+  unfold posterSpecAppealUtility
+  constructor <;> intro h <;> grind
 
 end KlerosElenchus

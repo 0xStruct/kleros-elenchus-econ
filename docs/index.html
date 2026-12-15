@@ -24,7 +24,7 @@
         <span class="text-sm font-bold tracking-tight">KLEROS <span class="text-[#06B6D4]">ELENCHUS</span> <span class="text-[#71717A] font-mono font-normal">ECON</span></span>
       </div>
       <div class="flex items-center gap-3 text-xs font-mono">
-        <span class="px-2.5 py-1 rounded bg-[#111115] border border-[#27272A] text-[#A1A1AA]">v0.2.0 · Lean 4</span>
+        <span class="px-2.5 py-1 rounded bg-[#111115] border border-[#27272A] text-[#A1A1AA]">v0.3.0 · Lean 4</span>
         <a href="demo.html" class="px-3.5 py-1.5 rounded-md bg-[#06B6D4] text-[#050507] font-semibold hover:opacity-90 transition">Launch Interactive Demo →</a>
       </div>
     </nav>
@@ -68,9 +68,9 @@
           </p>
         </div>
         <div class="rounded-xl bg-[#09090B] border border-[#27272A] p-5 space-y-2">
-          <div class="font-mono text-[#818CF8] font-semibold">3 · Balances Appeal Affordability</div>
+          <div class="font-mono text-[#818CF8] font-semibold">3 · Court #34 Two-Sided Appeals</div>
           <p class="text-[#A1A1AA] leading-relaxed">
-            Locks the Tier-1 appeal fee inside a proven two-sided window: high enough to deter invalid-proof griefing and spec-gaming, yet strictly below <code class="text-[#FAFAFA]">bounty</code> so wronged posters always appeal.
+            Models Kleros V2’s exact two-sided appeal crowdfunding (<code class="text-[#FAFAFA]">K</code> appeal jurors, <code class="text-[#FAFAFA]">m_w = 2</code>, <code class="text-[#FAFAFA]">m_l = 3</code>) and couples <code class="text-[#FAFAFA]">p_appeal</code> to case clear-cutness (<code class="text-[#FAFAFA]">q</code>), checking positive appellant EV directly.
           </p>
         </div>
         <div class="rounded-xl bg-[#09090B] border border-[#27272A] p-5 space-y-2">
@@ -104,7 +104,7 @@
         <div class="p-4 rounded-lg bg-[#111115] border border-[#27272A] space-y-1.5">
           <div class="font-mono text-[#818CF8] font-semibold">Step 3 · Export to Solidity</div>
           <p class="text-[#A1A1AA] leading-relaxed">
-            <code class="text-[#FAFAFA]">lake exe elenchus-export</code> emits a verified <code class="text-[#FAFAFA]">safe-params.json</code> (schema <code class="text-[#FAFAFA]">0.2.0</code>) pinned directly into <code class="text-[#FAFAFA]">kleros-elenchus-kit</code> contracts.
+            <code class="text-[#FAFAFA]">lake exe elenchus-export</code> emits a verified <code class="text-[#FAFAFA]">safe-params.json</code> (schema <code class="text-[#FAFAFA]">0.3.0</code>) pinned directly into <code class="text-[#FAFAFA]">kleros-elenchus-kit</code> contracts.
           </p>
         </div>
       </div>

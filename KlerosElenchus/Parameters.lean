@@ -17,6 +17,9 @@ def isValidConfigBool (cfg : CourtConfig) : Bool :=
   decide (cfg.slashFraction ≤ 1) &&
   decide (0 < cfg.tier0Fee) &&
   decide (1 < cfg.appealMultiplier) &&
+  decide (0 < cfg.appealPanelSize) &&
+  decide (1 < cfg.winnerAppealMult) &&
+  decide (1 < cfg.loserAppealMult) &&
   decide (0 < cfg.verifyCost) &&
   decide (0 < cfg.appealProb) &&
   decide (cfg.appealProb ≤ 1) &&
@@ -24,8 +27,8 @@ def isValidConfigBool (cfg : CourtConfig) : Bool :=
   decide (cfg.specCatchProb ≤ 1) &&
   decide (0 < cfg.panelSize)
 
-/-- Decidable safety certificate checking all 5 economic invariants for a `CourtConfig`
-under assumed Tier-1 error bound `eps` and lazy-juror error rate `pErr`. -/
+/-- Decidable safety certificate checking all economic invariants for a `CourtConfig`
+under assumed Tier-1 error bound `eps` and minimum lazy-juror error rate `pErr`. -/
 def isSafeConfig (cfg : CourtConfig) (eps pErr : Rat) : Bool :=
   isValidConfigBool cfg &&
   decide (0 ≤ eps) &&
@@ -34,12 +37,15 @@ def isSafeConfig (cfg : CourtConfig) (eps pErr : Rat) : Bool :=
   decide (pErr ≤ 1) &&
   decide (cfg.verifyCost < pErr * cfg.appealProb * slashAmount cfg) &&
   decide (cfg.verifyCost < cfg.appealProb * slashAmount cfg) &&
-  decide (eps * cfg.bounty < (1 - eps) * tier1Fee cfg) &&
-  decide (tier1Fee cfg < cfg.bounty) &&
-  decide ((1 - cfg.specCatchProb) * tier1Fee cfg < cfg.specCatchProb * cfg.bounty) &&
-  decide (cfg.proofCost < cfg.specCatchProb * (cfg.bounty + cfg.solverBond + tier1Fee cfg)) &&
-  decide ((1 - cfg.specCatchProb) * cfg.bounty <
-    cfg.specCatchProb * (cfg.solverBond + tier1Fee cfg)) &&
+  decide (eps * (cfg.bounty + winnerAppealNetBonus cfg) <
+    (1 - eps) * loserAppealStake cfg) &&
+  decide ((1 - cfg.specCatchProb) * loserAppealStake cfg <
+    cfg.specCatchProb * (cfg.bounty + winnerAppealNetBonus cfg)) &&
+  decide (cfg.proofCost <
+    cfg.specCatchProb * (cfg.bounty + cfg.solverBond + winnerAppealStake cfg) -
+    (1 - cfg.specCatchProb) * loserAppealNetBonus cfg) &&
+  decide ((1 - cfg.specCatchProb) * (cfg.bounty + loserAppealNetBonus cfg) <
+    cfg.specCatchProb * (cfg.solverBond + winnerAppealStake cfg)) &&
   decide (cfg.bounty ≤ minPanelBribeCost cfg)
 
 /-- Combined safety property guaranteed by `isSafeConfig`. -/
@@ -50,14 +56,14 @@ structure SafeConfigCert (cfg : CourtConfig) (eps pErr : Rat) : Prop where
   honestNash : HonestVerifyNashEquilibriumAt cfg pErr
   antiGrief : AntiGriefing cfg eps
   appealRational : AppealRational cfg
-  specDet : SpecGapDeterred cfg
+  specDet : SpecGapDeterredOnAppeal cfg
   bribeProof : cfg.bounty ≤ minPanelBribeCost cfg
 
 theorem isValidConfigBool_sound (cfg : CourtConfig)
     (h : isValidConfigBool cfg = true) : ValidConfig cfg := by
   unfold isValidConfigBool at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, hpc0⟩, hpc1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨h1, hpc0⟩, hpc1⟩, h2⟩, h3⟩, h4⟩, h5⟩, h6⟩, h7⟩, hK⟩, hmw⟩, hml⟩, h8⟩, h9⟩, h10⟩, h11⟩, h12⟩, h13⟩
   exact {
     bounty_pos := h1
     proofCost_nonneg := hpc0
@@ -68,6 +74,9 @@ theorem isValidConfigBool_sound (cfg : CourtConfig)
     slash_le_one := h5
     tier0Fee_pos := h6
     appealMult_gt_one := h7
+    appealPanelSize_pos := hK
+    winnerAppealMult_gt_one := hmw
+    loserAppealMult_gt_one := hml
     verifyCost_pos := h8
     appealProb_pos := h9
     appealProb_le_one := h10
@@ -83,11 +92,10 @@ theorem isSafeConfig_sound (cfg : CourtConfig) (eps pErr : Rat)
     SafeConfigCert cfg eps pErr := by
   unfold isSafeConfig at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hVal, _heps0⟩, _heps1⟩, hpErr0⟩, _hpErr1⟩, hTh1⟩, hTh1R⟩, hTh2⟩, hAppFee⟩, hAppEv⟩, hProofCost⟩, hTh3⟩, hTh4⟩
+  rcases h with ⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨⟨hVal, _heps0⟩, _heps1⟩, hpErr0⟩, _hpErr1⟩, hTh1⟩, hTh1R⟩, hTh2⟩, hAppEv⟩, hProofCost⟩, hTh3⟩, hTh4⟩
   have hv : ValidConfig cfg := isValidConfigBool_sound cfg hVal
   have hAppRat : AppealRational cfg := by
-    refine ⟨hAppFee, ?_⟩
-    unfold posterSpecAppealUtility
+    unfold AppealRational posterSpecAppealUtility
     grind
   exact {
     valid := hv
@@ -100,8 +108,7 @@ theorem isSafeConfig_sound (cfg : CourtConfig) (eps pErr : Rat)
     bribeProof := hTh4
   }
 
-/-- Stressed `CourtConfig` under a `PNK`-vs-bounty price drawdown factor `gamma in (0, 1]`
-(e.g., `gamma = 1/2` models a 50% `PNK` price drop). -/
+/-- Stressed `CourtConfig` under a `PNK`-vs-bounty price drawdown factor `gamma in (0, 1]`. -/
 def stressConfig (cfg : CourtConfig) (gamma : Rat) : CourtConfig :=
   { cfg with jurorStake := gamma * cfg.jurorStake }
 

@@ -43,8 +43,14 @@ structure CourtConfig where
   slashFraction : Rat
   /-- Per-juror Tier-0 arbitration fee `f_0 > 0`. -/
   tier0Fee : Rat
-  /-- Appeal fee multiplier `beta > 1`; Tier-1 appeal fee is `beta * tier0Fee`. -/
+  /-- Appeal fee multiplier `beta > 1`; per-juror Tier-1 fee is `f_1 = beta * tier0Fee`. -/
   appealMultiplier : Rat
+  /-- Number of jurors `K >= 1` in the Tier-1 appeal court. -/
+  appealPanelSize : Nat
+  /-- Total appeal stake multiplier `m_w > 1` for the previous-round winner (Kleros Court #34: `2` = 100% stake + 100% fee). -/
+  winnerAppealMult : Rat
+  /-- Total appeal stake multiplier `m_l > 1` for the previous-round loser (Kleros Court #34: `3` = 200% stake + 100% fee). -/
+  loserAppealMult : Rat
   /-- Computational cost `c_v > 0` for a Tier-0 juror to run the Lean 4 verifier. -/
   verifyCost : Rat
   /-- Probability `p_appeal in (0, 1]` that a wronged party appeals an erroneous Tier-0 ruling. -/
@@ -66,6 +72,9 @@ structure ValidConfig (cfg : CourtConfig) : Prop where
   slash_le_one : cfg.slashFraction ≤ 1
   tier0Fee_pos : 0 < cfg.tier0Fee
   appealMult_gt_one : 1 < cfg.appealMultiplier
+  appealPanelSize_pos : 0 < cfg.appealPanelSize
+  winnerAppealMult_gt_one : 1 < cfg.winnerAppealMult
+  loserAppealMult_gt_one : 1 < cfg.loserAppealMult
   verifyCost_pos : 0 < cfg.verifyCost
   appealProb_pos : 0 < cfg.appealProb
   appealProb_le_one : cfg.appealProb ≤ 1

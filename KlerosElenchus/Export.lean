@@ -14,6 +14,8 @@ private def presetToJson (name : String) (cfg : CourtConfig) : String :=
   let safeStress := isSafeConfigWithStress cfg defaultEps defaultPErr defaultPnkStress
   let totF0 := totalTier0Fee cfg
   let f1 := tier1Fee cfg
+  let wStake := winnerAppealStake cfg
+  let lStake := loserAppealStake cfg
   let sl := slashAmount cfg
   let bribe := perJurorBribeFloor cfg
   let panelBribe := minPanelBribeCost cfg
@@ -28,6 +30,9 @@ private def presetToJson (name : String) (cfg : CourtConfig) : String :=
     s!"      \"slashFraction\": {ratToJson cfg.slashFraction},",
     s!"      \"tier0Fee\": {ratToJson cfg.tier0Fee},",
     s!"      \"appealMultiplier\": {ratToJson cfg.appealMultiplier},",
+    s!"      \"appealPanelSize\": {cfg.appealPanelSize},",
+    s!"      \"winnerAppealMult\": {ratToJson cfg.winnerAppealMult},",
+    s!"      \"loserAppealMult\": {ratToJson cfg.loserAppealMult},",
     s!"      \"verifyCost\": {ratToJson cfg.verifyCost},",
     s!"      \"appealProb\": {ratToJson cfg.appealProb},",
     s!"      \"specCatchProb\": {ratToJson cfg.specCatchProb},",
@@ -35,6 +40,8 @@ private def presetToJson (name : String) (cfg : CourtConfig) : String :=
     s!"      \"derived\": \{",
     s!"        \"totalTier0Fee\": {ratToJson totF0},",
     s!"        \"tier1Fee\": {ratToJson f1},",
+    s!"        \"winnerAppealStake\": {ratToJson wStake},",
+    s!"        \"loserAppealStake\": {ratToJson lStake},",
     s!"        \"slashAmount\": {ratToJson sl},",
     s!"        \"perJurorBribeFloor\": {ratToJson bribe},",
     s!"        \"minPanelBribeCost\": {ratToJson panelBribe}",
@@ -45,7 +52,7 @@ private def presetToJson (name : String) (cfg : CourtConfig) : String :=
 def renderSafeParamsJson : String :=
   String.intercalate "\n" [
     "{",
-    "  \"schemaVersion\": \"0.2.0\",",
+    "  \"schemaVersion\": \"0.3.0\",",
     "  \"assumptions\": {",
     s!"    \"tier1ErrorProb\": {ratToJson defaultEps},",
     s!"    \"lazyErrorProb\": {ratToJson defaultPErr},",
@@ -53,7 +60,8 @@ def renderSafeParamsJson : String :=
     "  },",
     "  \"presets\": {",
     presetToJson "micro_bounty" microBountyPreset ++ ",",
-    presetToJson "standard_audit_bounty" standardAuditPreset,
+    presetToJson "standard_audit_bounty" standardAuditPreset ++ ",",
+    presetToJson "borderline_case" borderlineCasePreset,
     "  }",
     "}",
     ""
@@ -65,8 +73,9 @@ open KlerosElenchus in
 def main (args : List String) : IO UInt32 := do
   let ok1 := isSafeConfigWithStress microBountyPreset defaultEps defaultPErr defaultPnkStress
   let ok2 := isSafeConfigWithStress standardAuditPreset defaultEps defaultPErr defaultPnkStress
-  if !ok1 || !ok2 then
-    IO.eprintln "ERROR: preset failed isSafeConfig check!"
+  let ok3 := isSafeConfigWithStress borderlineCasePreset defaultEps defaultPErr defaultPnkStress
+  if !ok1 || !ok2 || !ok3 then
+    IO.eprintln "ERROR: preset failed isSafeConfigWithStress check!"
     return 1
   if args.contains "--check" then
     let existing ← IO.FS.readFile "safe-params.json"

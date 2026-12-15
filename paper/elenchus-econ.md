@@ -42,11 +42,11 @@ A proof submission has quality `ProofQuality`:
 | **Theorem 1 (Anti-Rubber-Stamping)** | `KlerosElenchus.honest_verification_dominant` | If $c_v < p_{\text{err}} \cdot p_{\text{appeal}} \cdot (\alpha s)$, running the deterministic verifier strictly dominates lazy guessing (`lazy pErr`). |
 | **Theorem 1a (Unconditional Rubber-Stamping)** | `KlerosElenchus.honest_verification_dominant_rubber_stamp` | Specializes Theorem 1 to $p_{\text{err}} = 1$: $c_v < p_{\text{appeal}} \cdot (\alpha s)$. |
 | **Theorem 1b (Multi-Juror Nash Equilibrium)** | `KlerosElenchus.honest_verify_nash_equilibrium` | For all lazy strategies with error rate $p_{\text{err}} \in [p_{\text{err,min}}, 1]$ (default $p_{\text{err,min}} = 1/2$), all-verify is a strict symmetric Nash equilibrium (`HonestVerifyNashEquilibriumAt`). |
-| **Theorem 2 (Anti-Griefing)** | `KlerosElenchus.anti_griefing_appeal` | If Tier-1 error $\epsilon$ satisfies $\epsilon B < (1 - \epsilon) f_1$, appealing an invalid proof has strictly negative expected utility. |
-| **Theorem 2a (Appeal Rationality)** | `KlerosElenchus.AppealRational` | Enforces both $f_1 < B$ and positive poster appeal expected value $q B - (1 - q) f_1 > 0$ (`posterSpecAppealUtility cfg 1`). |
-| **Theorem 3a (Honest Dominance, On Appeal)** | `KlerosElenchus.spec_gap_dominated_by_honest` | Conditional on a filed Tier-1 appeal, when $c_{\text{proof}} < q(B + b_s + f_1)$, `specGamed` yields strictly lower expected utility than `honestValid`. |
-| **Theorem 3b (Spec-Gap Deterrence, On Appeal)** | `KlerosElenchus.spec_gap_deterred` | Conditional on a filed Tier-1 appeal (`SpecGapDeterredOnAppeal`), if $(1 - q) B < q (b_s + f_1)$, even an attacker unable to produce an honest proof has strictly negative expected utility from `specGamed`. |
-| **Theorem 3c (Poster Belief Threshold)** | `KlerosElenchus.poster_appeal_positive_iff` | Under partial information ($\rho \in (0, 1]$), a poster's unconditional appeal EV is positive iff $f_1 < \rho q (B + f_1)$. |
+| **Theorem 2 (Anti-Griefing)** | `KlerosElenchus.anti_griefing_appeal` | If Tier-1 error $\epsilon$ satisfies $\epsilon(B + (m_w - 1) K f_1) < (1 - \epsilon) m_l K f_1$, appealing an invalid proof has strictly negative expected utility. |
+| **Theorem 2a (Appeal Rationality)** | `KlerosElenchus.AppealRational` | Enforces positive poster appeal EV $q(B + (m_w - 1) K f_1) - (1 - q) m_l K f_1 > 0$ under Court #34 two-sided crowdfunding. |
+| **Theorem 3a (Honest Dominance, On Appeal)** | `KlerosElenchus.spec_gap_dominated_by_honest` | Conditional on a funded Tier-1 appeal, `specGamed` yields strictly lower expected utility than `honestValid`. |
+| **Theorem 3b (Spec-Gap Deterrence, On Appeal)** | `KlerosElenchus.spec_gap_deterred` | Conditional on a funded Tier-1 appeal (`SpecGapDeterredOnAppeal`), if $(1 - q)(B + (m_l - 1) K f_1) < q(b_s + m_w K f_1)$, `specGamed` has strictly negative expected utility. |
+| **Theorem 3c (Poster Belief Threshold)** | `KlerosElenchus.poster_appeal_positive_iff` | Under partial information ($\rho \in (0, 1]$), a poster's unconditional appeal EV is positive iff $m_l K f_1 < \rho q (B + (m_w - 1) K f_1 + m_l K f_1)$. |
 | **Theorem 4 ($p + \epsilon$ Bribery Bound)** | `KlerosElenchus.bribery_cost_lower_bound` | Corrupting $k \ge \lfloor n/2 \rfloor + 1$ Tier-0 jurors requires total spend $> (\lfloor n/2 \rfloor + 1) \cdot (p_{\text{appeal}}(f_0 + \alpha s) - c_v)$. |
 | **Theorem 4a (Bribery Unprofitable)** | `KlerosElenchus.bribery_unprofitable` | When $B \le \text{minPanelBribeCost}$, any successful majority bribery attack costs strictly more than $B$. |
 | **Theorem 5 (Certificate Soundness)** | `KlerosElenchus.isSafeConfig_sound` | `isSafeConfig cfg eps pErr = true` implies `SafeConfigCert cfg eps pErr` (all security properties simultaneously). |
@@ -56,9 +56,10 @@ A proof submission has quality `ProofQuality`:
 
 ## 3. Verified Parameter Presets (`Presets.lean`, `safe-params.json`)
 
-Running `lake exe elenchus-export` validates and emits `safe-params.json` (schema `0.2.0`), certified both nominally and under a 50% `PNK` drawdown ($\gamma = 1/2$):
-- **`micro_bounty` ($B = 500$, $c_{\text{proof}} = 50$):** $b_s = 50$, $s = 2100$, $\alpha = 1/5$, $f_0 = 5$ (`totalTier0Fee` = $25$), $\beta = 20$ ($f_1 = 100 < 500$), $c_v = 1/2$, $n = 5$ $\implies \text{minPanelBribeCost} = 1018.5$ nominal ($514.5 > 500$ under 50% `PNK` crash).
-- **`standard_audit_bounty` ($B = 5000$, $c_{\text{proof}} = 500$):** $b_s = 500$, $s = 8500$, $\alpha = 1/2$, $f_0 = 25$ (`totalTier0Fee` = $125$), $\beta = 40$ ($f_1 = 1000 < 5000$), $c_v = 2$, $n = 5$ $\implies \text{minPanelBribeCost} = 10254$ nominal ($5154 > 5000$ under 50% `PNK` crash).
+Running `lake exe elenchus-export` validates and emits `safe-params.json` (schema `0.3.0`), certified both nominally and under a 50% `PNK` drawdown ($\gamma = 1/2$) with Court #34 two-sided appeal multipliers ($m_w = 2, m_l = 3$):
+- **`micro_bounty` ($B = 500$, $q = 90\%$):** $b_s = 50$, $s = 2100$, $\alpha = 1/5$, $f_0 = 5$, $K = 5$, $f_1 = 10$ (winner stake = \$100, loser stake = \$150), $n = 5$ $\implies \text{minPanelBribeCost} = 1018.5$ nominal ($514.5 > 500$ under 50% `PNK` crash).
+- **`standard_audit_bounty` ($B = 5000$, $q = 90\%$):** $b_s = 500$, $s = 8500$, $\alpha = 1/2$, $f_0 = 25$, $K = 7$, $f_1 = 50$ (winner stake = \$700, loser stake = \$1050), $n = 5$ $\implies \text{minPanelBribeCost} = 10254$ nominal ($5154 > 5000$ under 50% `PNK` crash).
+- **`borderline_case` ($B = 500$, $q = 60\%$, $p_{\text{appeal}} = 60\%$):** $b_s = 350$, $s = 2900$, $\alpha = 1/5$, $f_0 = 5$, $K = 5$, $f_1 = 10$, $n = 5$ $\implies \text{minPanelBribeCost} = 529.5 > 500$ under 50% `PNK` crash.
 
 *(Notably, our formalization caught that a 3-juror panel with $s = 500, \alpha = 1/5$ yields $\text{minPanelBribeCost} = 167 < 500$, making `micro_bounty` bribable; `Tests.lean` includes `underCollateralizedConfig_rejected` as a machine-checked regression test.)*
 

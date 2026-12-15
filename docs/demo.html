@@ -3,11 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kleros Elenchus v0.2.0 — Interactive Mechanism Design Demo</title>
+  <title>Kleros Elenchus Econ v0.3.0 — Interactive Simulator</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { background-color: #050507; color: #FAFAFA; }
     input[type="range"] { accent-color: #06B6D4; }
+    input[type="checkbox"] { accent-color: #06B6D4; }
   </style>
 </head>
 <body class="antialiased m-0 p-4 sm:p-8">
@@ -25,9 +26,9 @@
         <div>
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="text-lg font-bold tracking-tight">KLEROS <span class="text-[#06B6D4]">ELENCHUS</span></h1>
-            <span class="text-xs font-mono px-2 py-0.5 rounded bg-[#111115] border border-[#27272A] text-[#A1A1AA]">v0.2.0</span>
+            <span class="text-xs font-mono px-2 py-0.5 rounded bg-[#111115] border border-[#27272A] text-[#A1A1AA]">v0.3.0 · Court #34 Crowdfunding</span>
           </div>
-          <p class="text-xs text-[#A1A1AA] mt-0.5">Deterministic Gate. Adversarial Truth. — Interactive Lean 4 Mechanism Design Simulator</p>
+          <p class="text-xs text-[#A1A1AA] mt-0.5">Deterministic Gate. Adversarial Truth. — Two-Sided Appeal Stakes (m_w, m_l, K) &amp; Clear-Cutness (q)</p>
         </div>
       </div>
       <div class="flex items-center gap-3">
@@ -41,7 +42,8 @@
       <div class="flex flex-wrap gap-2">
         <button onclick="loadPreset('micro')" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[#111115] border border-[#27272A] hover:border-[#06B6D4] transition">Micro Bounty ($500)</button>
         <button onclick="loadPreset('audit')" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[#111115] border border-[#27272A] hover:border-[#06B6D4] transition">Standard Audit ($5,000)</button>
-        <button onclick="loadPreset('undercol')" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[#111115] border border-[#27272A] hover:border-[#F43F5E] transition">Fail: Bribable (n=3, s=1500)</button>
+        <button onclick="loadPreset('borderline')" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[#111115] border border-[#27272A] hover:border-[#818CF8] transition">Borderline Case (q=60%)</button>
+        <button onclick="loadPreset('undercol')" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[#111115] border border-[#27272A] hover:border-[#F43F5E] transition">Fail: Bribable (n=3)</button>
         <button onclick="loadPreset('specgame')" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[#111115] border border-[#27272A] hover:border-[#F43F5E] transition">Fail: Spec-Gameable</button>
         <button onclick="loadPreset('pnkcrash')" class="px-3 py-1.5 rounded-md text-xs font-medium bg-[#111115] border border-[#27272A] hover:border-[#F43F5E] transition">Fail: 50% PNK Crash</button>
       </div>
@@ -53,11 +55,25 @@
 
       <!-- Left: Parameter Controls -->
       <section class="lg:col-span-5 rounded-xl bg-[#09090B] border border-[#27272A] p-5 space-y-3.5">
-        <div class="text-xs font-mono uppercase tracking-wider text-[#06B6D4]">CourtConfig Parameters</div>
-        <div class="space-y-3 text-xs">
+        <div class="text-xs font-mono uppercase tracking-wider text-[#06B6D4]">CourtConfig &amp; Clear-Cutness</div>
+        <div class="space-y-2.5 text-xs">
           <div>
             <div class="flex justify-between mb-1"><span>Bounty <code class="text-[#71717A]">B</code></span><span id="val-bounty" class="font-mono font-semibold"></span></div>
             <input id="in-bounty" type="range" min="100" max="10000" step="100" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between mb-1"><span>Clear-Cutness / Catch Prob <code class="text-[#71717A]">q</code></span><span id="val-q" class="font-mono font-semibold text-[#06B6D4]"></span></div>
+            <input id="in-q" type="range" min="0.1" max="0.95" step="0.05" class="w-full" />
+          </div>
+          <div>
+            <div class="flex justify-between items-center mb-1">
+              <span>Appeal Prob <code class="text-[#71717A]">p_appeal</code></span>
+              <div class="flex items-center gap-2">
+                <label class="flex items-center gap-1 text-[#A1A1AA] cursor-pointer"><input id="couple-pappeal" type="checkbox" /> couple to q</label>
+                <span id="val-pappeal" class="font-mono font-semibold"></span>
+              </div>
+            </div>
+            <input id="in-pappeal" type="range" min="0.05" max="1.0" step="0.05" class="w-full" />
           </div>
           <div>
             <div class="flex justify-between mb-1"><span>Solver Bond <code class="text-[#71717A]">b_s</code></span><span id="val-bond" class="font-mono font-semibold"></span></div>
@@ -71,19 +87,37 @@
             <div class="flex justify-between mb-1"><span>Slashing Fraction <code class="text-[#71717A]">α</code></span><span id="val-alpha" class="font-mono font-semibold"></span></div>
             <input id="in-alpha" type="range" min="0.05" max="1.0" step="0.05" class="w-full" />
           </div>
-          <div>
-            <div class="flex justify-between mb-1"><span>Tier-0 Panel Size <code class="text-[#71717A]">n</code></span><span id="val-panel" class="font-mono font-semibold"></span></div>
-            <input id="in-panel" type="range" min="1" max="11" step="2" class="w-full" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between mb-1"><span>Tier-0 Panel <code class="text-[#71717A]">n</code></span><span id="val-panel" class="font-mono font-semibold"></span></div>
+              <input id="in-panel" type="range" min="1" max="11" step="2" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span>Appeal Panel <code class="text-[#71717A]">K</code></span><span id="val-appealK" class="font-mono font-semibold"></span></div>
+              <input id="in-appealK" type="range" min="1" max="15" step="2" class="w-full" />
+            </div>
           </div>
-          <div>
-            <div class="flex justify-between mb-1"><span>Tier-0 Fee / Juror <code class="text-[#71717A]">f_0</code></span><span id="val-f0" class="font-mono font-semibold"></span></div>
-            <input id="in-f0" type="range" min="1" max="50" step="1" class="w-full" />
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <div class="flex justify-between mb-1"><span>Tier-0 Fee <code class="text-[#71717A]">f_0</code></span><span id="val-f0" class="font-mono font-semibold"></span></div>
+              <input id="in-f0" type="range" min="1" max="50" step="1" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span>Appeal Mult <code class="text-[#71717A]">β</code></span><span id="val-beta" class="font-mono font-semibold"></span></div>
+              <input id="in-beta" type="range" min="2" max="40" step="1" class="w-full" />
+            </div>
           </div>
-          <div>
-            <div class="flex justify-between mb-1"><span>Appeal Multiplier <code class="text-[#71717A]">β</code></span><span id="val-beta" class="font-mono font-semibold"></span></div>
-            <input id="in-beta" type="range" min="2" max="150" step="2" class="w-full" />
+          <div class="grid grid-cols-2 gap-3 pt-1 border-t border-[#27272A]">
+            <div>
+              <div class="flex justify-between mb-1"><span>Winner Mult <code class="text-[#71717A]">m_w</code></span><span id="val-mw" class="font-mono font-semibold"></span></div>
+              <input id="in-mw" type="range" min="1.5" max="3.0" step="0.5" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between mb-1"><span>Loser Mult <code class="text-[#71717A]">m_l</code></span><span id="val-ml" class="font-mono font-semibold"></span></div>
+              <input id="in-ml" type="range" min="1.5" max="5.0" step="0.5" class="w-full" />
+            </div>
           </div>
-          <div class="pt-2.5 border-t border-[#27272A]">
+          <div class="pt-1 border-t border-[#27272A]">
             <div class="flex justify-between mb-1"><span>PNK Stress Factor <code class="text-[#71717A]">γ</code></span><span id="val-gamma" class="font-mono font-semibold text-[#06B6D4]"></span></div>
             <input id="in-gamma" type="range" min="0.2" max="1.0" step="0.05" class="w-full" />
           </div>
@@ -110,7 +144,7 @@
     <!-- 2-Tier Escalation Walkthrough -->
     <section class="rounded-xl bg-[#09090B] border border-[#27272A] p-5 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <div class="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">2-Tier Escalation Flow (Court #34 → Kleros Human Subcourt)</div>
+        <div class="text-xs font-mono uppercase tracking-wider text-[#A1A1AA]">2-Tier Escalation Flow (Court #34 → Two-Sided Appeal Crowdfunding)</div>
         <div class="flex flex-wrap gap-2">
           <button onclick="setScenario('honest')" id="sc-honest" class="px-3 py-1 rounded text-xs font-mono border border-[#27272A]">1. Honest Proof</button>
           <button onclick="setScenario('invalid')" id="sc-invalid" class="px-3 py-1 rounded text-xs font-mono border border-[#27272A]">2. Invalid / Sorry</button>
@@ -121,13 +155,12 @@
     </section>
 
     <footer class="text-center text-xs font-mono text-[#71717A] pt-2">
-      Built on <code class="text-[#A1A1AA]">kleros-elenchus-econ</code> v0.2.0 · Zero-sorry Lean 4 formalization
+      Built on <code class="text-[#A1A1AA]">kleros-elenchus-econ</code> v0.3.0 · Zero-sorry Lean 4 formalization
     </footer>
 
   </div>
 
   <script>
-    // Exact BigInt Rational arithmetic matching Lean 4 `Rat`
     function gcdBig(a, b) {
       a = a < 0n ? -a : a;
       b = b < 0n ? -b : b;
@@ -159,35 +192,53 @@
     const rJson = (a) => ({ num: Number(a.num), den: Number(a.den) });
 
     const PRESETS = {
-      micro:    { bounty: 500,  proofCost: 50,  bond: 50,  stake: 2100, alpha: 0.2, panel: 5, f0: 5,  beta: 20, gamma: 0.5 },
-      audit:    { bounty: 5000, proofCost: 500, bond: 500, stake: 8500, alpha: 0.5, panel: 5, f0: 25, beta: 40, gamma: 0.5 },
-      undercol: { bounty: 500,  proofCost: 50,  bond: 50,  stake: 1500, alpha: 0.2, panel: 3, f0: 5,  beta: 20, gamma: 0.5 },
-      specgame: { bounty: 500,  proofCost: 50,  bond: 0,   stake: 2100, alpha: 0.2, panel: 5, f0: 5,  beta: 2,  gamma: 0.5 },
-      pnkcrash: { bounty: 500,  proofCost: 50,  bond: 50,  stake: 1500, alpha: 0.2, panel: 5, f0: 5,  beta: 20, gamma: 0.5 }
+      micro:      { bounty: 500,  proofCost: 50,  q: 0.9, pAppeal: 0.8, bond: 50,  stake: 2100, alpha: 0.2, panel: 5, appealK: 5, f0: 5,  beta: 2, mw: 2.0, ml: 3.0, gamma: 0.5 },
+      audit:      { bounty: 5000, proofCost: 500, q: 0.9, pAppeal: 0.8, bond: 500, stake: 8500, alpha: 0.5, panel: 5, appealK: 7, f0: 25, beta: 2, mw: 2.0, ml: 3.0, gamma: 0.5 },
+      borderline: { bounty: 500,  proofCost: 50,  q: 0.6, pAppeal: 0.6, bond: 350, stake: 2900, alpha: 0.2, panel: 5, appealK: 5, f0: 5,  beta: 2, mw: 2.0, ml: 3.0, gamma: 0.5 },
+      undercol:   { bounty: 500,  proofCost: 50,  q: 0.9, pAppeal: 0.8, bond: 50,  stake: 1500, alpha: 0.2, panel: 3, appealK: 5, f0: 5,  beta: 2, mw: 2.0, ml: 3.0, gamma: 0.5 },
+      specgame:   { bounty: 500,  proofCost: 50,  q: 0.9, pAppeal: 0.8, bond: 0,   stake: 2100, alpha: 0.2, panel: 5, appealK: 1, f0: 5,  beta: 2, mw: 2.0, ml: 3.0, gamma: 0.5 },
+      pnkcrash:   { bounty: 500,  proofCost: 50,  q: 0.9, pAppeal: 0.8, bond: 50,  stake: 1500, alpha: 0.2, panel: 5, appealK: 5, f0: 5,  beta: 2, mw: 2.0, ml: 3.0, gamma: 0.5 }
     };
 
-    const ASSUMP = { pAppeal: 0.8, q: 0.9, eps: 0.01, pErr: 0.5 };
     const R_ONE = rat(1n, 1n);
-    const R_PAPPEAL = rat(4n, 5n);
-    const R_Q = rat(9n, 10n);
     const R_EPS = rat(1n, 100n);
     const R_PERR = rat(1n, 2n);
 
     let state = { ...PRESETS.micro };
+    let couplePAppeal = false;
     let scenario = 'honest';
 
-    const ids = ['bounty', 'bond', 'stake', 'alpha', 'panel', 'f0', 'beta', 'gamma'];
-    ids.forEach(k => {
-      document.getElementById('in-' + k).addEventListener('input', (e) => {
+    const ids = ['bounty', 'q', 'pappeal', 'bond', 'stake', 'alpha', 'panel', 'appealK', 'f0', 'beta', 'mw', 'ml', 'gamma'];
+    const mapKey = { pappeal: 'pAppeal' };
+    ids.forEach(id => {
+      const k = mapKey[id] || id;
+      document.getElementById('in-' + id).addEventListener('input', (e) => {
         state[k] = parseFloat(e.target.value);
         if (k === 'bounty') state.proofCost = state.bounty * 0.1;
+        if (k === 'q' && couplePAppeal) {
+          state.pAppeal = state.q;
+          document.getElementById('in-pappeal').value = state.pAppeal;
+        }
         render();
       });
     });
 
+    document.getElementById('couple-pappeal').addEventListener('change', (e) => {
+      couplePAppeal = e.target.checked;
+      document.getElementById('in-pappeal').disabled = couplePAppeal;
+      if (couplePAppeal) {
+        state.pAppeal = state.q;
+        document.getElementById('in-pappeal').value = state.pAppeal;
+      }
+      render();
+    });
+
     function loadPreset(name) {
       state = { ...PRESETS[name] };
-      ids.forEach(k => { document.getElementById('in-' + k).value = state[k]; });
+      ids.forEach(id => {
+        const k = mapKey[id] || id;
+        document.getElementById('in-' + id).value = state[k];
+      });
       render();
     }
 
@@ -199,11 +250,16 @@
     function evaluate(cfg) {
       const rB    = ratFromNum(cfg.bounty);
       const rPc   = ratFromNum(cfg.proofCost);
+      const rQ    = ratFromNum(cfg.q);
+      const rPApp = ratFromNum(cfg.pAppeal);
       const rBs   = ratFromNum(cfg.bond);
       const rS    = ratFromNum(cfg.stake);
       const rAlp  = ratFromNum(cfg.alpha);
       const rF0   = ratFromNum(cfg.f0);
       const rBeta = ratFromNum(cfg.beta);
+      const rK    = rat(BigInt(cfg.appealK), 1n);
+      const rMw   = ratFromNum(cfg.mw);
+      const rMl   = ratFromNum(cfg.ml);
       const rGam  = ratFromNum(cfg.gamma);
       const rPan  = rat(BigInt(cfg.panel), 1n);
       const majN  = Math.floor(cfg.panel / 2) + 1;
@@ -212,22 +268,27 @@
 
       const rF1 = rMul(rBeta, rF0);
       const rTotF0 = rMul(rPan, rF0);
+      const rTotF1 = rMul(rK, rF1);
+      const rWStake = rMul(rMw, rTotF1);
+      const rLStake = rMul(rMl, rTotF1);
+      const rWBonus = rMul(rSub(rMw, R_ONE), rTotF1);
+      const rLBonus = rMul(rSub(rMl, R_ONE), rTotF1);
+
       const rSlash = rMul(rAlp, rS);
-      const rBribeFloor = rSub(rMul(R_PAPPEAL, rAdd(rF0, rSlash)), rCv);
+      const rBribeFloor = rSub(rMul(rPApp, rAdd(rF0, rSlash)), rCv);
       const rMinPanelBribe = rMul(rMaj, rBribeFloor);
 
       const rStressedSlash = rMul(rAlp, rMul(rGam, rS));
-      const rStressedFloor = rSub(rMul(R_PAPPEAL, rAdd(rF0, rStressedSlash)), rCv);
+      const rStressedFloor = rSub(rMul(rPApp, rAdd(rF0, rStressedSlash)), rCv);
       const rStressedPanelBribe = rMul(rMaj, rStressedFloor);
 
-      const th1 = rLt(rCv, rMul(R_PERR, rMul(R_PAPPEAL, rSlash)));
-      const th1Stress = rLt(rCv, rMul(R_PERR, rMul(R_PAPPEAL, rStressedSlash)));
-      const th2 = rLt(rMul(R_EPS, rB), rMul(rSub(R_ONE, R_EPS), rF1));
-      const appFeeLtB = rLt(rF1, rB);
-      const appEvPos = rLt(rMul(rSub(R_ONE, R_Q), rF1), rMul(R_Q, rB));
-      const appRat = appFeeLtB && appEvPos;
-      const th3a = rLt(rPc, rMul(R_Q, rAdd(rB, rAdd(rBs, rF1))));
-      const th3b = rLt(rMul(rSub(R_ONE, R_Q), rB), rMul(R_Q, rAdd(rBs, rF1)));
+      const th1 = rLt(rCv, rMul(R_PERR, rMul(rPApp, rSlash)));
+      const th1Stress = rLt(rCv, rMul(R_PERR, rMul(rPApp, rStressedSlash)));
+      const th2 = rLt(rMul(R_EPS, rAdd(rB, rWBonus)), rMul(rSub(R_ONE, R_EPS), rLStake));
+      const rPosterEv = rSub(rMul(rQ, rAdd(rB, rWBonus)), rMul(rSub(R_ONE, rQ), rLStake));
+      const appRat = rLt(rat(0n, 1n), rPosterEv);
+      const th3a = rLt(rPc, rSub(rMul(rQ, rAdd(rB, rAdd(rBs, rWStake))), rMul(rSub(R_ONE, rQ), rLBonus)));
+      const th3b = rLt(rMul(rSub(R_ONE, rQ), rAdd(rB, rLBonus)), rMul(rQ, rAdd(rBs, rWStake)));
       const th4 = rLe(rB, rMinPanelBribe);
       const th4Stress = rLe(rB, rStressedPanelBribe);
 
@@ -235,23 +296,29 @@
       const allPass = nomPass && th1Stress && th4Stress;
 
       return {
-        rats: { rB, rPc, rBs, rS, rAlp, rF0, rBeta, rCv, rF1, rTotF0, rSlash, rBribeFloor, rMinPanelBribe },
-        f1: rToNum(rF1), totF0: rToNum(rTotF0), maj: majN, cv: rToNum(rCv),
-        slash: rToNum(rSlash), minPanelBribe: rToNum(rMinPanelBribe),
-        stressedPanelBribe: rToNum(rStressedPanelBribe),
+        rats: { rB, rPc, rQ, rPApp, rBs, rS, rAlp, rF0, rBeta, rMw, rMl, rCv, rF1, rTotF0, rWStake, rLStake, rSlash, rBribeFloor, rMinPanelBribe },
+        f1: rToNum(rF1), totF0: rToNum(rTotF0), wStake: rToNum(rWStake), lStake: rToNum(rLStake),
+        wBonus: rToNum(rWBonus), lBonus: rToNum(rLBonus), posterEv: rToNum(rPosterEv),
+        maj: majN, cv: rToNum(rCv), slash: rToNum(rSlash),
+        minPanelBribe: rToNum(rMinPanelBribe), stressedPanelBribe: rToNum(rStressedPanelBribe),
         th1, th1Stress, th2, appRat, th3a, th3b, th4, th4Stress, nomPass, allPass
       };
     }
 
     function render() {
-      document.getElementById('val-bounty').textContent = `$${state.bounty.toFixed(0)}`;
-      document.getElementById('val-bond').textContent   = `$${state.bond.toFixed(0)}`;
-      document.getElementById('val-stake').textContent  = `$${state.stake.toFixed(0)}`;
-      document.getElementById('val-alpha').textContent  = `${(state.alpha * 100).toFixed(0)}%`;
-      document.getElementById('val-panel').textContent  = `${state.panel} (maj ${Math.floor(state.panel/2)+1})`;
-      document.getElementById('val-f0').textContent     = `$${state.f0.toFixed(0)}`;
-      document.getElementById('val-beta').textContent   = `${state.beta}x`;
-      document.getElementById('val-gamma').textContent  = `${(state.gamma * 100).toFixed(0)}%`;
+      document.getElementById('val-bounty').textContent  = `$${state.bounty.toFixed(0)}`;
+      document.getElementById('val-q').textContent       = `${(state.q * 100).toFixed(0)}%`;
+      document.getElementById('val-pappeal').textContent = `${(state.pAppeal * 100).toFixed(0)}%`;
+      document.getElementById('val-bond').textContent    = `$${state.bond.toFixed(0)}`;
+      document.getElementById('val-stake').textContent   = `$${state.stake.toFixed(0)}`;
+      document.getElementById('val-alpha').textContent   = `${(state.alpha * 100).toFixed(0)}%`;
+      document.getElementById('val-panel').textContent   = `${state.panel} (maj ${Math.floor(state.panel/2)+1})`;
+      document.getElementById('val-appealK').textContent = `${state.appealK}`;
+      document.getElementById('val-f0').textContent      = `$${state.f0.toFixed(0)}`;
+      document.getElementById('val-beta').textContent    = `${state.beta}x`;
+      document.getElementById('val-mw').textContent      = `${state.mw.toFixed(1)}x`;
+      document.getElementById('val-ml').textContent      = `${state.ml.toFixed(1)}x`;
+      document.getElementById('val-gamma').textContent   = `${(state.gamma * 100).toFixed(0)}%`;
 
       const r = evaluate(state);
       const ob = document.getElementById('overall-badge');
@@ -260,7 +327,8 @@
         ? 'px-3.5 py-1.5 rounded-md text-xs font-semibold font-mono bg-[#34D399]/15 text-[#34D399] border border-[#34D399]/40'
         : 'px-3.5 py-1.5 rounded-md text-xs font-semibold font-mono bg-[#F43F5E]/15 text-[#F43F5E] border border-[#F43F5E]/40';
 
-      document.getElementById('derived-fees').textContent = `totalTier0Fee: $${r.totF0.toFixed(0)} | tier1Fee: $${r.f1.toFixed(0)}`;
+      document.getElementById('derived-fees').textContent =
+        `Tier-0: $${r.totF0.toFixed(0)} | Winner Appeal: $${r.wStake.toFixed(0)} | Loser Appeal: $${r.lStake.toFixed(0)}`;
 
       const maxVal = Math.max(state.bounty, r.minPanelBribe, r.stressedPanelBribe, 100) * 1.1;
       const barRow = (label, val, hex, note) => {
@@ -282,10 +350,10 @@
         barRow(`Stressed Bribe Cost (${(state.gamma*100).toFixed(0)}% PNK)`, r.stressedPanelBribe, r.th4Stress ? '#06B6D4' : '#F43F5E', r.th4Stress ? '>= B (Safe)' : '< B (Crash Risk!)');
 
       const rows = [
-        { name: 'Thm 1: honest_verify_nash_equilibrium (p_err >= 50%)', ok: r.th1 && r.th1Stress, detail: `c_v=$${r.cv} < p_errMin·p_app·slash=$${(ASSUMP.pErr*ASSUMP.pAppeal*r.slash*state.gamma).toFixed(1)}` },
-        { name: 'Thm 2: anti_griefing_appeal', ok: r.th2, detail: `ε·B=$${(ASSUMP.eps*state.bounty).toFixed(1)} < (1-ε)·f_1=$${((1-ASSUMP.eps)*r.f1).toFixed(1)}` },
-        { name: 'Thm 2a: AppealRational (f_1 < B & poster EV > 0)', ok: r.appRat, detail: `tier1Fee=$${r.f1.toFixed(0)} < B=$${state.bounty.toFixed(0)} · posterEV=$${(ASSUMP.q*state.bounty - (1-ASSUMP.q)*r.f1).toFixed(1)}` },
-        { name: 'Thm 3b: spec_gap_deterred (on filed appeal)', ok: r.th3a && r.th3b, detail: `(1-q)·B=$${((1-ASSUMP.q)*state.bounty).toFixed(1)} < q·(b_s+f_1)=$${(ASSUMP.q*(state.bond+r.f1)).toFixed(1)}` },
+        { name: 'Thm 1: honest_verify_nash_equilibrium (p_err >= 50%)', ok: r.th1 && r.th1Stress, detail: `c_v=$${r.cv} < p_errMin·p_app·slash=$${(0.5*state.pAppeal*r.slash*state.gamma).toFixed(1)}` },
+        { name: 'Thm 2: anti_griefing_appeal (Two-Sided)', ok: r.th2, detail: `ε·(B+wBonus)=$${(0.01*(state.bounty+r.wBonus)).toFixed(1)} < (1-ε)·lStake=$${(0.99*r.lStake).toFixed(1)}` },
+        { name: 'Thm 2a: AppealRational (poster EV > 0)', ok: r.appRat, detail: `q·(B+wBonus)-(1-q)·lStake = $${r.posterEv.toFixed(1)} > 0` },
+        { name: 'Thm 3b: spec_gap_deterred (on filed appeal)', ok: r.th3a && r.th3b, detail: `(1-q)·(B+lBonus)=$${((1-state.q)*(state.bounty+r.lBonus)).toFixed(1)} < q·(b_s+wStake)=$${(state.q*(state.bond+r.wStake)).toFixed(1)}` },
         { name: 'Thm 4+5a: bribery_unprofitable (w/ Stress)', ok: r.th4 && r.th4Stress, detail: `stressedBribe=$${r.stressedPanelBribe.toFixed(1)} >= B=$${state.bounty.toFixed(0)}` }
       ];
       document.getElementById('theorem-list').innerHTML = rows.map(row => `
@@ -312,24 +380,25 @@
           : 'px-3 py-1 rounded text-xs font-mono bg-[#111115] border border-[#27272A] text-[#A1A1AA]';
       });
 
-      const solverCondEv = (1 - ASSUMP.q) * state.bounty - ASSUMP.q * (state.bond + r.f1);
-      const posterEv = ASSUMP.q * state.bounty - (1 - ASSUMP.q) * r.f1;
+      const solverCondEv = (1 - state.q) * (state.bounty + r.lBonus) - state.q * (state.bond + r.wStake);
+      const griefEv = 0.01 * (state.bounty + r.wBonus) - 0.99 * r.lStake;
+
       const cards = {
         honest: [
           { title: 'Tier 0: Court #34 Gate', status: '⊤ PASS (81s)', color: '#34D399', desc: `All ${state.panel} jurors run sandboxed Lean 4 check (cost $${r.cv}). Zero sorry, axioms clean, isDefEq true.` },
-          { title: 'Appeal Window', status: 'NO APPEAL', color: '#06B6D4', desc: `Poster sees valid proof; appealing costs $${r.f1} with 0% win chance.` },
+          { title: 'Appeal Window', status: 'NO APPEAL', color: '#06B6D4', desc: `Poster sees valid proof; loser appeal deposit is $${r.lStake.toFixed(0)} with 0% win chance.` },
           { title: 'Final Settlement', status: 'PAY SOLVER', color: '#34D399', desc: `Solver nets +$${(state.bounty - state.proofCost).toFixed(0)}; jurors earn +$${state.f0} each.` }
         ],
         invalid: [
           { title: 'Tier 0: Court #34 Gate', status: '⊥ REFUTED', color: '#F43F5E', desc: `Checker detects sorryAx / type mismatch. Jurors rule Refund Poster.` },
-          { title: 'Appeal Window', status: r.th2 ? 'DETERRED' : 'GRIEF RISK', color: r.th2 ? '#06B6D4' : '#F43F5E', desc: `Appealing costs $${r.f1}. Expected griefing EV = $${(ASSUMP.eps*state.bounty - (1-ASSUMP.eps)*r.f1).toFixed(1)}.` },
+          { title: 'Appeal Window', status: r.th2 ? 'DETERRED' : 'GRIEF RISK', color: r.th2 ? '#06B6D4' : '#F43F5E', desc: `Loser deposit is $${r.lStake.toFixed(0)} (m_l=${state.ml}x). Expected griefing EV = $${griefEv.toFixed(1)}.` },
           { title: 'Final Settlement', status: 'REFUND POSTER', color: '#F43F5E', desc: `Poster recovers $${state.bounty}; dishonest solver forfeits $${state.bond} bond.` }
         ],
         gamed: [
           { title: 'Tier 0: Court #34 Gate', status: 'FALSE PASS', color: '#06B6D4', desc: `Proof compiles cleanly because spec had vacuity bug (False → P).` },
           r.appRat
-            ? { title: 'Tier 1: Kleros Human Court', status: '▲ APPEAL FILED', color: '#818CF8', desc: `Poster detects gamed spec & posts $${r.f1} bond (< $${state.bounty}, poster EV +$${posterEv.toFixed(1)}). Tier 1 catches w.p. ${(ASSUMP.q*100).toFixed(0)}%.` }
-            : { title: 'Tier 1: Kleros Human Court', status: 'NO APPEAL (TOO EXPENSIVE)', color: '#F43F5E', desc: `Appeal bond $${r.f1} >= $${state.bounty} (or poster EV $${posterEv.toFixed(1)} <= 0). Poster declines to appeal.` },
+            ? { title: 'Tier 1: Two-Sided Appeal', status: '▲ APPEAL FILED', color: '#818CF8', desc: `Poster posts $${r.lStake.toFixed(0)} (m_l=${state.ml}x); solver counters $${r.wStake.toFixed(0)} (m_w=${state.mw}x). Poster EV +$${r.posterEv.toFixed(1)}.` }
+            : { title: 'Tier 1: Two-Sided Appeal', status: 'NO APPEAL (EV <= 0)', color: '#F43F5E', desc: `Loser deposit $${r.lStake.toFixed(0)} at q=${(state.q*100).toFixed(0)}% gives poster EV $${r.posterEv.toFixed(1)} <= 0 — poster declines.` },
           r.appRat
             ? { title: 'Final Settlement (Tier-1)', status: r.th3b ? '⊥ SLASHED' : 'EXPLOIT +EV!', color: r.th3b ? '#F43F5E' : '#34D399', desc: `Conditional Tier-1 solver EV = $${solverCondEv.toFixed(1)}.` }
             : { title: 'Final Settlement (Tier-0)', status: `SOLVER KEEPS $${state.bounty}`, color: '#F43F5E', desc: `No appeal filed; solver keeps full $${state.bounty} bounty! (Conditional Tier-1 EV would be $${solverCondEv.toFixed(1)}.)` }
@@ -351,7 +420,7 @@
       const r = evaluate(state);
       const x = r.rats;
       const out = {
-        schemaVersion: "0.2.0",
+        schemaVersion: "0.3.0",
         assumptions: {
           tier1ErrorProb: rJson(R_EPS),
           lazyErrorProb: rJson(R_PERR),
@@ -368,13 +437,18 @@
             slashFraction: rJson(x.rAlp),
             tier0Fee: rJson(x.rF0),
             appealMultiplier: rJson(x.rBeta),
+            appealPanelSize: state.appealK,
+            winnerAppealMult: rJson(x.rMw),
+            loserAppealMult: rJson(x.rMl),
             verifyCost: rJson(x.rCv),
-            appealProb: rJson(R_PAPPEAL),
-            specCatchProb: rJson(R_Q),
+            appealProb: rJson(x.rPApp),
+            specCatchProb: rJson(x.rQ),
             panelSize: state.panel,
             derived: {
               totalTier0Fee: rJson(x.rTotF0),
               tier1Fee: rJson(x.rF1),
+              winnerAppealStake: rJson(x.rWStake),
+              loserAppealStake: rJson(x.rLStake),
               slashAmount: rJson(x.rSlash),
               perJurorBribeFloor: rJson(x.rBribeFloor),
               minPanelBribeCost: rJson(x.rMinPanelBribe)

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "0.2.0",
+  "schemaVersion": "0.3.0",
   "assumptions": {
     "tier1ErrorProb": {"num": 1, "den": 100},
     "lazyErrorProb": {"num": 1, "den": 2},
@@ -15,14 +15,19 @@
       "jurorStake": {"num": 2100, "den": 1},
       "slashFraction": {"num": 1, "den": 5},
       "tier0Fee": {"num": 5, "den": 1},
-      "appealMultiplier": {"num": 20, "den": 1},
+      "appealMultiplier": {"num": 2, "den": 1},
+      "appealPanelSize": 5,
+      "winnerAppealMult": {"num": 2, "den": 1},
+      "loserAppealMult": {"num": 3, "den": 1},
       "verifyCost": {"num": 1, "den": 2},
       "appealProb": {"num": 4, "den": 5},
       "specCatchProb": {"num": 9, "den": 10},
       "panelSize": 5,
       "derived": {
         "totalTier0Fee": {"num": 25, "den": 1},
-        "tier1Fee": {"num": 100, "den": 1},
+        "tier1Fee": {"num": 10, "den": 1},
+        "winnerAppealStake": {"num": 100, "den": 1},
+        "loserAppealStake": {"num": 150, "den": 1},
         "slashAmount": {"num": 420, "den": 1},
         "perJurorBribeFloor": {"num": 679, "den": 2},
         "minPanelBribeCost": {"num": 2037, "den": 2}
@@ -37,17 +42,49 @@
       "jurorStake": {"num": 8500, "den": 1},
       "slashFraction": {"num": 1, "den": 2},
       "tier0Fee": {"num": 25, "den": 1},
-      "appealMultiplier": {"num": 40, "den": 1},
+      "appealMultiplier": {"num": 2, "den": 1},
+      "appealPanelSize": 7,
+      "winnerAppealMult": {"num": 2, "den": 1},
+      "loserAppealMult": {"num": 3, "den": 1},
       "verifyCost": {"num": 2, "den": 1},
       "appealProb": {"num": 4, "den": 5},
       "specCatchProb": {"num": 9, "den": 10},
       "panelSize": 5,
       "derived": {
         "totalTier0Fee": {"num": 125, "den": 1},
-        "tier1Fee": {"num": 1000, "den": 1},
+        "tier1Fee": {"num": 50, "den": 1},
+        "winnerAppealStake": {"num": 700, "den": 1},
+        "loserAppealStake": {"num": 1050, "den": 1},
         "slashAmount": {"num": 4250, "den": 1},
         "perJurorBribeFloor": {"num": 3418, "den": 1},
         "minPanelBribeCost": {"num": 10254, "den": 1}
+      }
+    },
+    "borderline_case": {
+      "isSafe": true,
+      "isSafeUnderStress": true,
+      "bounty": {"num": 500, "den": 1},
+      "proofCost": {"num": 50, "den": 1},
+      "solverBond": {"num": 350, "den": 1},
+      "jurorStake": {"num": 2900, "den": 1},
+      "slashFraction": {"num": 1, "den": 5},
+      "tier0Fee": {"num": 5, "den": 1},
+      "appealMultiplier": {"num": 2, "den": 1},
+      "appealPanelSize": 5,
+      "winnerAppealMult": {"num": 2, "den": 1},
+      "loserAppealMult": {"num": 3, "den": 1},
+      "verifyCost": {"num": 1, "den": 2},
+      "appealProb": {"num": 3, "den": 5},
+      "specCatchProb": {"num": 3, "den": 5},
+      "panelSize": 5,
+      "derived": {
+        "totalTier0Fee": {"num": 25, "den": 1},
+        "tier1Fee": {"num": 10, "den": 1},
+        "winnerAppealStake": {"num": 100, "den": 1},
+        "loserAppealStake": {"num": 150, "den": 1},
+        "slashAmount": {"num": 580, "den": 1},
+        "perJurorBribeFloor": {"num": 701, "den": 2},
+        "minPanelBribeCost": {"num": 2103, "den": 2}
       }
     }
   }

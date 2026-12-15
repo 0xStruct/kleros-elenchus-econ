@@ -67,24 +67,26 @@ def HonestVerifyNashEquilibriumAt (cfg : CourtConfig) (pErrMin : Rat) : Prop :=
 def AntiGriefing (cfg : CourtConfig) (tier1ErrorProb : Rat) : Prop :=
   griefingAppealUtility cfg tier1ErrorProb < 0
 
-/-- Poster's expected net gain from appealing a `specGamed` Tier-0 ruling to Tier 1:
-with probability `q` human jurors catch the exploit and the poster recovers `bounty`
-(appeal fee refunded); with probability `1 - q` the exploit slips through and the
-poster forfeits `tier1Fee`. -/
-def posterSpecAppealUtility (cfg : CourtConfig) : Rat :=
-  cfg.specCatchProb * cfg.bounty - (1 - cfg.specCatchProb) * tier1Fee cfg
+/-- Poster's expected net gain from appealing a Tier-0 `paySolver` ruling under
+Kleros Court #34 two-sided appeal crowdfunding (`K`, `m_w`, `m_l`), when the poster
+assigns posterior probability `rho in (0, 1]` that the proof is `specGamed`:
+- With probability `rho * q` (appeal succeeds), poster recovers `B + winnerAppealNetBonus cfg`.
+- With probability `1 - rho * q` (appeal fails), poster forfeits `loserAppealStake cfg`. -/
+def posterSpecAppealUtility (cfg : CourtConfig) (rho : Rat) : Rat :=
+  rho * cfg.specCatchProb * (cfg.bounty + winnerAppealNetBonus cfg) -
+    (1 - rho * cfg.specCatchProb) * loserAppealStake cfg
 
-/-- Appeal rationality condition: (1) `tier1Fee < bounty` (liquidity / deterministic
-invalid-proof appeal) and (2) `posterSpecAppealUtility > 0` (positive expected value
-when appealing a `specGamed` ruling under catch probability `q`). -/
+/-- Appeal rationality condition (assuming the poster detects a gamed spec, `rho = 1`):
+positive expected return under Court #34's two-sided appeal crowdfunding payoff.
+(Replaces the earlier `f1 < B` heuristic per Kleros research feedback.) -/
 def AppealRational (cfg : CourtConfig) : Prop :=
-  tier1Fee cfg < cfg.bounty ∧ 0 < posterSpecAppealUtility cfg
+  0 < posterSpecAppealUtility cfg 1
 
-/-- Specification-gap deterrence (strict): submitting a gamed spec yields strictly
-less expected utility than submitting an honest proof, AND strictly negative expected
-utility when the solver has no valid proof (`specGamingSolverUtility cfg < 0`). -/
-def SpecGapDeterred (cfg : CourtConfig) : Prop :=
-  specGamingSolverUtility cfg < honestSolverUtility cfg ∧
-  specGamingSolverUtility cfg < 0
+/-- Specification-gap deterrence **conditional on a filed Tier-1 appeal**
+(`pSpecAppeal = 1`): submitting a gamed spec yields strictly less expected utility
+than an honest proof, AND strictly negative expected utility without an honest proof. -/
+def SpecGapDeterredOnAppeal (cfg : CourtConfig) : Prop :=
+  specGamingSolverUtilityOnAppeal cfg < honestSolverUtility cfg ∧
+  specGamingSolverUtilityOnAppeal cfg < 0
 
 end KlerosElenchus

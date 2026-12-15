@@ -6,8 +6,6 @@ import KlerosElenchus.Presets
 
 open KlerosElenchus
 
--- Machine-checked proofs that both exported presets satisfy `isSafeConfig`
--- and therefore carry a full `SafeConfigCert`.
 theorem microBountyPreset_safe :
     isSafeConfigWithStress microBountyPreset defaultEps defaultPErr defaultPnkStress = true := by
   decide +kernel
@@ -28,6 +26,16 @@ theorem standardAuditPreset_cert :
   isSafeConfigWithStress_sound standardAuditPreset defaultEps defaultPErr defaultPnkStress
     standardAuditPreset_safe
 
+theorem borderlineCasePreset_safe :
+    isSafeConfigWithStress borderlineCasePreset defaultEps defaultPErr defaultPnkStress = true := by
+  decide +kernel
+
+theorem borderlineCasePreset_cert :
+    SafeConfigCert borderlineCasePreset defaultEps defaultPErr ∧
+      SafeConfigCert (stressConfig borderlineCasePreset defaultPnkStress) defaultEps defaultPErr :=
+  isSafeConfigWithStress_sound borderlineCasePreset defaultEps defaultPErr defaultPnkStress
+    borderlineCasePreset_safe
+
 -- Negative test: `jurorStake = 1500` passes nominal checks, but fails under a 50% PNK crash.
 def pnkCrashVulnerableConfig : CourtConfig :=
   { microBountyPreset with jurorStake := 1500 }
@@ -36,7 +44,7 @@ theorem pnkCrashVulnerableConfig_rejected :
     isSafeConfigWithStress pnkCrashVulnerableConfig defaultEps defaultPErr defaultPnkStress = false := by
   decide +kernel
 
--- Negative test: reducing `panelSize` to 3 on `microBountyPreset` makes
+-- Negative test: reducing `panelSize` to 3 on `jurorStake = 1500` makes
 -- `minPanelBribeCost < bounty` and is rejected by `isSafeConfig`.
 def underCollateralizedConfig : CourtConfig :=
   { microBountyPreset with jurorStake := 1500, panelSize := 3 }
@@ -45,51 +53,45 @@ theorem underCollateralizedConfig_rejected :
     isSafeConfig underCollateralizedConfig defaultEps defaultPErr = false := by
   decide +kernel
 
--- Negative test: setting `solverBond := 0` and `appealMultiplier := 2` (`tier1Fee = 10`)
--- fails spec-gap deterrence (`50 >= 9/10 * 10 = 9`) and is rejected.
+-- Negative test: `solverBond := 0` and `appealMultiplier := 2` on `appealPanelSize := 1`
+-- fails spec-gap deterrence (`0.1 * 520 = 52 >= 0.9 * 20 = 18`).
 def specGameableConfig : CourtConfig :=
-  { microBountyPreset with solverBond := 0, appealMultiplier := 2 }
+  { microBountyPreset with solverBond := 0, appealPanelSize := 1 }
 
 theorem specGameableConfig_rejected :
     isSafeConfig specGameableConfig defaultEps defaultPErr = false := by
   decide +kernel
 
--- Negative test: setting `appealMultiplier := 120` (`tier1Fee = 600 > bounty = 500`)
--- violates `AppealRational` (`tier1Fee < bounty`) and is rejected.
-def appealTooExpensiveConfig : CourtConfig :=
-  { microBountyPreset with appealMultiplier := 120 }
-
-theorem appealTooExpensiveConfig_rejected :
-    isSafeConfig appealTooExpensiveConfig defaultEps defaultPErr = false := by
-  decide +kernel
-
--- Negative test (Finding 2): 25% catch rate, $1,200 solver bond, $400 appeal fee
--- has `tier1Fee < bounty` (400 < 500), yet poster's appeal EV is -$175 < 0.
+-- Negative test: 25% catch rate with high appeal stake (`f_1 = 40`, `K = 5`, `m_l = 3` -> $600 loser stake)
+-- yields negative poster appeal EV and is rejected by `AppealRational`.
 def posterNegativeEvAppealConfig : CourtConfig :=
   { microBountyPreset with
       specCatchProb := 1 / 4
       solverBond := 1200
-      appealMultiplier := 80 }
+      appealMultiplier := 8 }
 
 theorem posterNegativeEvAppealConfig_rejected :
     isSafeConfig posterNegativeEvAppealConfig defaultEps defaultPErr = false := by
   decide +kernel
 
--- Negative test (Finding 3): $900 bounty, $0 solver bond, 100% stress hits exact
--- tie 90 = 90 on spec-gap deterrence and must be rejected.
-def boundaryTieConfig : CourtConfig :=
-  { microBountyPreset with bounty := 900, proofCost := 90, solverBond := 0 }
-
-theorem boundaryTieConfig_rejected :
-    isSafeConfigWithStress boundaryTieConfig defaultEps defaultPErr 1 = false := by
+-- Partial-information check: at belief rho = 1/10 on microBountyPreset,
+-- poster's unconditional appeal EV is negative (`0.09 * 550 - 0.91 * 150 = -87`).
+theorem micro_partial_belief_negative :
+    posterSpecAppealUtility microBountyPreset (1 / 10) = -87 := by
   decide +kernel
 
 def main : IO UInt32 := do
-  if !isSafeConfig microBountyPreset defaultEps defaultPErr then
+  if !isSafeConfigWithStress microBountyPreset defaultEps defaultPErr defaultPnkStress then
     IO.eprintln "FAIL: microBountyPreset"
     return 1
-  if !isSafeConfig standardAuditPreset defaultEps defaultPErr then
+  if !isSafeConfigWithStress standardAuditPreset defaultEps defaultPErr defaultPnkStress then
     IO.eprintln "FAIL: standardAuditPreset"
+    return 1
+  if !isSafeConfigWithStress borderlineCasePreset defaultEps defaultPErr defaultPnkStress then
+    IO.eprintln "FAIL: borderlineCasePreset"
+    return 1
+  if isSafeConfigWithStress pnkCrashVulnerableConfig defaultEps defaultPErr defaultPnkStress then
+    IO.eprintln "FAIL: pnkCrashVulnerableConfig should be rejected under stress"
     return 1
   if isSafeConfig underCollateralizedConfig defaultEps defaultPErr then
     IO.eprintln "FAIL: underCollateralizedConfig should be rejected"
@@ -97,17 +99,8 @@ def main : IO UInt32 := do
   if isSafeConfig specGameableConfig defaultEps defaultPErr then
     IO.eprintln "FAIL: specGameableConfig should be rejected"
     return 1
-  if isSafeConfigWithStress pnkCrashVulnerableConfig defaultEps defaultPErr defaultPnkStress then
-    IO.eprintln "FAIL: pnkCrashVulnerableConfig should be rejected under stress"
-    return 1
-  if isSafeConfig appealTooExpensiveConfig defaultEps defaultPErr then
-    IO.eprintln "FAIL: appealTooExpensiveConfig should be rejected"
-    return 1
   if isSafeConfig posterNegativeEvAppealConfig defaultEps defaultPErr then
     IO.eprintln "FAIL: posterNegativeEvAppealConfig should be rejected"
-    return 1
-  if isSafeConfigWithStress boundaryTieConfig defaultEps defaultPErr 1 then
-    IO.eprintln "FAIL: boundaryTieConfig should be rejected"
     return 1
   IO.println "All KlerosElenchus tests passed."
   return 0
